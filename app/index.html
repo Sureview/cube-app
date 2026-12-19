@@ -4837,11 +4837,23 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                     </div>
                     {(()=>{
                       const ec = a.specialCheck.assessEvalCheck;
-                      const proSnip  = ec.proText  ? ec.proText.split("...")[0].slice(0,60)  : null;
-                      const conSnip  = ec.conText  ? ec.conText.split("...")[0].slice(0,60)  : null;
+                      // judgefix-v1.0 · 2026-12-20: use the Worker's own rewritten example when it gave one;
+                      // otherwise build a clean one: whole words only, no doubled "despite", no "it So ...".
+                      const clip = (t)=>{ if(!t) return null; let x=String(t).split("...")[0].trim();
+                        if(x.length>140){ x=x.slice(0,140); x=x.slice(0,Math.max(x.lastIndexOf(" "),40)); }
+                        return x.replace(/[\s.,;:!?]+$/,""); };
+                      const lead = (t,re)=> t ? t.replace(re,"").trim() : t;
+                      const proSnip  = lead(clip(ec.proText), /^(because|as|since|so)\s+/i);
+                      const conSnip  = lead(clip(ec.conText), /^(despite|although|though|however|but|even though)\s+/i);
                       const judgeText = ec.judgementText;
-                      if (judgeText && (proSnip || conSnip)) {
-                        const eg = [conSnip?"Despite "+conSnip:null, "it "+judgeText, proSnip?"because "+proSnip:null].filter(Boolean).join(" ");
+                      const workerEg = typeof ec.linkedJudgementExample==="string" && ec.linkedJudgementExample.trim()
+                        && !/[\[\]]/.test(ec.linkedJudgementExample) && !/^e\.g\./i.test(ec.linkedJudgementExample.trim())
+                        ? ec.linkedJudgementExample.trim() : null;
+                      if (judgeText && (workerEg || proSnip || conSnip)) {
+                        const judgeCore = lead(clip(judgeText), /^(so|therefore|thus|overall|in conclusion)[,\s]+/i);
+                        const eg = workerEg || ((conSnip?"Although "+conSnip+", ":"")
+                          + (conSnip ? judgeCore.charAt(0).toLowerCase()+judgeCore.slice(1) : judgeCore.charAt(0).toUpperCase()+judgeCore.slice(1))
+                          + (proSnip?" BECAUSE "+proSnip:"") + ".");
                         return <div style={{marginLeft:"26px",color:"#ffccbc",fontSize:"13px",fontFamily:"sans-serif",fontStyle:"italic",lineHeight:"1.6"}}>
                           <div style={{marginBottom:"3px",color:"#888",fontSize:"11px",fontStyle:"normal"}}>Your judgement:</div>
                           "{judgeText}"

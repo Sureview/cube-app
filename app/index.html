@@ -283,7 +283,7 @@
     // ─── SINGLE SOURCE OF TRUTH FOR BUILD VERSION ───────────────────────────
     // Change this ONE line each deploy. The console log AND the corner tag both
     // read from it, so the visible version can never drift out of sync again.
-    window.CUBE_BUILD = "v3.18 · 2026-12-19 · feedbackwording-v1.0 (sentence pattern highlights HOWEVER / ALTHOUGH / DESPITE in purple as well as SO / BECAUSE / BUT; pairs with Worker v5.5) · was v3.17 · 2026-12-19 · connbold-v1.0 (BIO/CHEM/PHYS: the EES filter that un-bolds non-connective **…** spans now runs for these subjects too — e.g. Q35 \"Non-coding DNA\" shown as a connective) · was v3.16 · 2026-12-19 · scitask-v1.1 (BIO/CHEM/PHYS: answer-the-question cap ONLY for an off-question answer — onQuestion false or every row Missing; verified science error still caps at marks − 1; otherwise rows show as uncapped How to improve this answer feedback; needs Worker v5.4) · was v3.15 · 2026-12-19 · scitask-v1.0 (science task check — answer-the-question cap + verified science-error cap — now also runs for BIO / CHEM / PHYS; assess shows JUDGEMENT label; PRO/CON panel shows ~ Partly for a side that is named but not developed; needs Worker v5.3 scitask-v1.0) · was v3.14 · 2026-11-08 · eestask-v1.2 (EES: each element the question names judged separately — named-but-unexplained fires the cap; a verified science error caps at marks − 1; needs Worker v5.0) · was v3.13 · 2026-11-08 · eestask-v1.1 (EES cap needs ≥1 Missing row — partial rows alone never cap; focus tidied + shown as 'What the question asks for'; needs Worker v4.9) · was v3.12 · 2026-11-08 · eestask-v1.0 (EES answer-the-question gate: mark + Write XP capped from eesTaskCheck rows; needs Worker v4.8) · gatelog-v1.0 (Sheet/leaderboard mark now uses the same gate chain as the report — fixes VA coverage + MHIST structure caps not reaching the Sheet) · was v3.11-demo · 2026-11-07 · doorLockdown-v1.1 (saved codes re-checked) · demoIsolation (log/leaderboard send code) · otherBox-v1.0 · doorLockdown-v1.0 · was v3.9-dc6 2026-09-04 · directivecoverage-v1.2 (BusS, advisory + causal-fix + soft-thin cap) · stage1-whole-question-v2.0 · whole-question headings with stimulus boxes recognised · section preambles no longer disqualify a heading · self-contradictory questionNotFound retried once · parse-repair-v1.0 · wallet-v1.1 · classgate-v1.0 · json-multiobject-v1.0 · stage2-stream-v1.0 · buildtag-v1.1 · mhist-argstructure-v1.0 · subjectcode-scope-v1.1 · mhist-argnet-v1.1 · mhist-argscope-v1.1";
+    window.CUBE_BUILD = "v3.19 · 2026-12-23 · codesV2-v1.0 (wallet add-on: all-subject codes, transfer codes, My codes; a private school's class code sets the class; needs Worker v5.9) · was v3.18 · 2026-12-19 · feedbackwording-v1.0 (sentence pattern highlights HOWEVER / ALTHOUGH / DESPITE in purple as well as SO / BECAUSE / BUT; pairs with Worker v5.5) · was v3.17 · 2026-12-19 · connbold-v1.0 (BIO/CHEM/PHYS: the EES filter that un-bolds non-connective **…** spans now runs for these subjects too — e.g. Q35 \"Non-coding DNA\" shown as a connective) · was v3.16 · 2026-12-19 · scitask-v1.1 (BIO/CHEM/PHYS: answer-the-question cap ONLY for an off-question answer — onQuestion false or every row Missing; verified science error still caps at marks − 1; otherwise rows show as uncapped How to improve this answer feedback; needs Worker v5.4) · was v3.15 · 2026-12-19 · scitask-v1.0 (science task check — answer-the-question cap + verified science-error cap — now also runs for BIO / CHEM / PHYS; assess shows JUDGEMENT label; PRO/CON panel shows ~ Partly for a side that is named but not developed; needs Worker v5.3 scitask-v1.0) · was v3.14 · 2026-11-08 · eestask-v1.2 (EES: each element the question names judged separately — named-but-unexplained fires the cap; a verified science error caps at marks − 1; needs Worker v5.0) · was v3.13 · 2026-11-08 · eestask-v1.1 (EES cap needs ≥1 Missing row — partial rows alone never cap; focus tidied + shown as 'What the question asks for'; needs Worker v4.9) · was v3.12 · 2026-11-08 · eestask-v1.0 (EES answer-the-question gate: mark + Write XP capped from eesTaskCheck rows; needs Worker v4.8) · gatelog-v1.0 (Sheet/leaderboard mark now uses the same gate chain as the report — fixes VA coverage + MHIST structure caps not reaching the Sheet) · was v3.11-demo · 2026-11-07 · doorLockdown-v1.1 (saved codes re-checked) · demoIsolation (log/leaderboard send code) · otherBox-v1.0 · doorLockdown-v1.0 · was v3.9-dc6 2026-09-04 · directivecoverage-v1.2 (BusS, advisory + causal-fix + soft-thin cap) · stage1-whole-question-v2.0 · whole-question headings with stimulus boxes recognised · section preambles no longer disqualify a heading · self-contradictory questionNotFound retried once · parse-repair-v1.0 · wallet-v1.1 · classgate-v1.0 · json-multiobject-v1.0 · stage2-stream-v1.0 · buildtag-v1.1 · mhist-argstructure-v1.0 · subjectcode-scope-v1.1 · mhist-argnet-v1.1 · mhist-argscope-v1.1";
 
     // Configure pdf.js worker
     if (typeof pdfjsLib !== 'undefined') {
@@ -670,6 +670,7 @@ window.CUBEAccess = (function () {
   };
 })();
 </script>
+<script src="../cube-wallet-plus.js?v=20261223"></script>
 <script type="text/babel">
 // ── wallet-v1.0 ────────────────────────────────────────────────────────
 // Attaches this subject's class code to every gated request. Returns {}
@@ -685,6 +686,13 @@ function cubeAccessHeaders(){
     return h;
   } catch(e){ return {}; }
 }
+// codesV2-v1.0 — a private school's class code sets the class shown here
+// (the Worker does the same for every log row, so the sheet is right either way).
+window.addEventListener("cube:code", function(e){
+  try {
+    if (e.detail && e.detail.cls) { window.__cubeCodeClass = e.detail.cls; config.studentClass = e.detail.cls; }
+  } catch(x){}
+});
 // Students can deep-link or bookmark straight into the coach, bypassing the
 // landing page, so the prompt has to exist here too.
 (function(){
@@ -739,6 +747,7 @@ async function _f674dd() {
     // Read optional ?class= param (used by Biology and Legal Studies for per-class sheet routing)
     const classParam = params.get("class") || "";
     if (classParam) config.studentClass = classParam;
+    if (window.__cubeCodeClass) config.studentClass = window.__cubeCodeClass;   // codesV2-v1.0 — class from the code wins
     console.log("✅ Config loaded:", config.subjectCode, config.subjectName, classParam ? "class=" + classParam : "");
   } catch(e) {
     console.error("❌ Failed to load config:", e.message);

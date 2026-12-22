@@ -1,0 +1,367 @@
+{
+  "schoolCode": "SUREVIEW",
+  "schoolName": "CUBE Marking Coach by Sureview",
+  "year": 2027,
+  "schemaVersion": 3,
+  "classFromCode": true,
+  "comment": "Subject list for the sale page (cube.sureview.com.au) and every school's branded page (?school=CODE). Private-school class names (the class label is the sheet tab). classFromCode: true means students never pick a class: the landing page opens the subject and the student's class code decides the class. The first class in each list is only a fallback for codes that have no class (school trial codes).",
+  "subjects": [
+    {
+      "code": "EES",
+      "name": "Earth & Environmental Science",
+      "emoji": "🌏",
+      "accent": "#69f0ae",
+      "kla": "Science",
+      "classes": [
+        {
+          "label": "12EES-1",
+          "tab": "12EES-1"
+        },
+        {
+          "label": "12EES-2",
+          "tab": "12EES-2"
+        }
+      ]
+    },
+    {
+      "code": "BIO",
+      "name": "Biology",
+      "emoji": "🔬",
+      "accent": "#a5d6a7",
+      "kla": "Science",
+      "classes": [
+        {
+          "label": "12Bio-1",
+          "tab": "12Bio-1"
+        },
+        {
+          "label": "12Bio-2",
+          "tab": "12Bio-2"
+        },
+        {
+          "label": "12Bio-3",
+          "tab": "12Bio-3"
+        },
+        {
+          "label": "12Bio-4",
+          "tab": "12Bio-4"
+        }
+      ]
+    },
+    {
+      "code": "InvSci",
+      "name": "Investigating Science",
+      "emoji": "🔬",
+      "accent": "#69f0ae",
+      "kla": "Science",
+      "classes": [
+        {
+          "label": "12InveSci-1",
+          "tab": "12InveSci-1"
+        },
+        {
+          "label": "12InveSci-2",
+          "tab": "12InveSci-2"
+        },
+        {
+          "label": "12InveSci-3",
+          "tab": "12InveSci-3"
+        },
+        {
+          "label": "12InveSci-4",
+          "tab": "12InveSci-4"
+        }
+      ]
+    },
+    {
+      "code": "Chem",
+      "name": "Chemistry",
+      "emoji": "⚗️",
+      "accent": "#4fc3f7",
+      "kla": "Science",
+      "classes": [
+        {
+          "label": "12Chem-1",
+          "tab": "12Chem-1"
+        },
+        {
+          "label": "12Chem-2",
+          "tab": "12Chem-2"
+        },
+        {
+          "label": "12Chem-3",
+          "tab": "12Chem-3"
+        },
+        {
+          "label": "12Chem-4",
+          "tab": "12Chem-4"
+        }
+      ]
+    },
+    {
+      "code": "PHYS",
+      "name": "Physics",
+      "emoji": "⚛️",
+      "accent": "#7986cb",
+      "kla": "Science",
+      "classes": [
+        {
+          "label": "12Phys-1",
+          "tab": "12Phys-1"
+        },
+        {
+          "label": "12Phys-2",
+          "tab": "12Phys-2"
+        },
+        {
+          "label": "12Phys-3",
+          "tab": "12Phys-3"
+        },
+        {
+          "label": "12Phys-4",
+          "tab": "12Phys-4"
+        }
+      ]
+    },
+    {
+      "code": "BusS",
+      "name": "Business Studies",
+      "emoji": "📊",
+      "accent": "#64b5f6",
+      "kla": "HSIE",
+      "classes": [
+        {
+          "label": "12BusS-1",
+          "tab": "12BusS-1"
+        },
+        {
+          "label": "12BusS-2",
+          "tab": "12BusS-2"
+        },
+        {
+          "label": "12BusS-3",
+          "tab": "12BusS-3"
+        }
+      ]
+    },
+    {
+      "code": "LEG",
+      "name": "Legal Studies",
+      "emoji": "⚖️",
+      "accent": "#ce93d8",
+      "kla": "HSIE",
+      "classes": [
+        {
+          "label": "12LegS-1",
+          "tab": "12LegS-1"
+        },
+        {
+          "label": "12LegS-2",
+          "tab": "12LegS-2"
+        },
+        {
+          "label": "12LegS-3",
+          "tab": "12LegS-3"
+        },
+        {
+          "label": "12LegS-4",
+          "tab": "12LegS-4"
+        }
+      ]
+    },
+    {
+      "code": "ANCH",
+      "name": "Ancient History",
+      "emoji": "🏛️",
+      "accent": "#ffcc80",
+      "kla": "HSIE",
+      "classes": [
+        {
+          "label": "12AHist-1",
+          "tab": "12AHist-1"
+        },
+        {
+          "label": "12AHist-2",
+          "tab": "12AHist-2"
+        }
+      ]
+    },
+    {
+      "code": "MHIST",
+      "name": "Modern History",
+      "emoji": "📜",
+      "accent": "#ef9a9a",
+      "kla": "HSIE",
+      "classes": [
+        {
+          "label": "12MHist-1",
+          "tab": "12MHist-1"
+        },
+        {
+          "label": "12MHist-2",
+          "tab": "12MHist-2"
+        },
+        {
+          "label": "12MHist-3",
+          "tab": "12MHist-3"
+        }
+      ]
+    },
+    {
+      "code": "ECON",
+      "name": "Economics",
+      "emoji": "📈",
+      "accent": "#ffd54f",
+      "kla": "HSIE",
+      "classes": [
+        {
+          "label": "12Econ-1",
+          "tab": "12Econ-1"
+        },
+        {
+          "label": "12Econ-2",
+          "tab": "12Econ-2"
+        },
+        {
+          "label": "12Econ-3",
+          "tab": "12Econ-3"
+        }
+      ]
+    },
+    {
+      "code": "Geo",
+      "name": "Geography",
+      "emoji": "🗺️",
+      "accent": "#4db6ac",
+      "kla": "HSIE",
+      "classes": [
+        {
+          "label": "12Geo-1",
+          "tab": "12Geo-1"
+        },
+        {
+          "label": "12Geo-2",
+          "tab": "12Geo-2"
+        },
+        {
+          "label": "12Geo-3",
+          "tab": "12Geo-3"
+        }
+      ]
+    },
+    {
+      "code": "SOR2",
+      "name": "Studies of Religion II",
+      "emoji": "🕊️",
+      "accent": "#b39ddb",
+      "kla": "HSIE",
+      "classes": [
+        {
+          "label": "12SOR2-1",
+          "tab": "12SOR2-1"
+        },
+        {
+          "label": "12SOR2-2",
+          "tab": "12SOR2-2"
+        }
+      ]
+    },
+    {
+      "code": "HlthM",
+      "name": "Health & Movement Science",
+      "emoji": "🏃",
+      "accent": "#80cbc4",
+      "kla": "PDHPE",
+      "classes": [
+        {
+          "label": "12HlthM-1",
+          "tab": "12HlthM-1"
+        },
+        {
+          "label": "12HlthM-2",
+          "tab": "12HlthM-2"
+        },
+        {
+          "label": "12HlthM-3",
+          "tab": "12HlthM-3"
+        }
+      ]
+    },
+    {
+      "code": "ComFam",
+      "name": "Community & Family Studies",
+      "emoji": "🏠",
+      "accent": "#80cbc4",
+      "kla": "PDHPE",
+      "classes": [
+        {
+          "label": "12ComFam-1",
+          "tab": "12ComFam-1"
+        },
+        {
+          "label": "12ComFam-2",
+          "tab": "12ComFam-2"
+        },
+        {
+          "label": "12ComFam-3",
+          "tab": "12ComFam-3"
+        }
+      ]
+    },
+    {
+      "code": "EngS",
+      "name": "Engineering Studies",
+      "emoji": "⚙️",
+      "accent": "#ffab91",
+      "kla": "TAS",
+      "classes": [
+        {
+          "label": "12EngS-1",
+          "tab": "12EngS-1"
+        },
+        {
+          "label": "12EngS-2",
+          "tab": "12EngS-2"
+        },
+        {
+          "label": "12EngS-3",
+          "tab": "12EngS-3"
+        }
+      ]
+    },
+    {
+      "code": "VISART",
+      "name": "Visual Arts",
+      "emoji": "🎨",
+      "accent": "#f48fb1",
+      "kla": "CAPA",
+      "classes": [
+        {
+          "label": "12VA-1",
+          "tab": "12VA-1"
+        },
+        {
+          "label": "12VA-2",
+          "tab": "12VA-2"
+        }
+      ]
+    },
+    {
+      "code": "Hosp",
+      "name": "Hospitality (Kitchen Operations and Cookery)",
+      "emoji": "🍽️",
+      "accent": "#ff8a65",
+      "kla": "VET",
+      "classes": [
+        {
+          "label": "12Hosp-1",
+          "tab": "12Hosp-1"
+        },
+        {
+          "label": "12Hosp-2",
+          "tab": "12Hosp-2"
+        }
+      ]
+    }
+  ]
+}

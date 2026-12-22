@@ -223,7 +223,7 @@ section { padding: 80px 5%; }
 .limit-desc { font-size: 15px; color: #dce8f0; line-height: 1.6; }
 
 /* ── SUBJECT BROWSER v3 — faculty panels (v7 facultyPanels · 2026-07-10) ──
-   Rendered by JS from school-SIHS.json into full-width faculty panels: faculty
+   Rendered by JS from school-SUREVIEW.json into full-width faculty panels: faculty
    header (name + description, NO icon), subject cards (emoji + name + class-count
    badge), 2+ classes expand to a class picker inside the card. If the fetch fails,
    the static fallback list below remains untouched (automatic rollback). */
@@ -231,6 +231,11 @@ section { padding: 80px 5%; }
 .choose-inner { max-width: 1100px; margin: 0 auto; }
 .choose-title { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: clamp(1.4rem, 2.4vw, 1.9rem); font-weight: 800; color: var(--text); margin-bottom: 4px; }
 .choose-sub { font-size: 14px; color: var(--text-dim); margin-bottom: 20px; }
+.choose-sub a, .nav-links a.my-codes-link { color: var(--gold); }
+/* codesV2-v1.0 — school branding (?school=CODE) */
+.school-line { display:flex; align-items:center; gap:10px; margin-bottom:12px; font-size:15px; color: var(--text); }
+.school-line b { color: var(--gold); }
+.school-logo { height:34px; width:auto; max-width:120px; object-fit:contain; border-radius:6px; background:#fff; padding:2px; }
 
 #subjects.subjects-v3 { display: flex; flex-wrap: wrap; gap: 14px; }
 .fac-panel {
@@ -264,7 +269,7 @@ section { padding: 80px 5%; }
 .sv3-pill:hover { background: rgba(255,255,255,0.12); }
 .sv3-select { width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #0a1628; color: var(--text); border: 1.5px solid rgba(255,255,255,0.25); font-size: 13px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
 
-/* Static fallback (shown only if school-SIHS.json fails to load / JS fails) */
+/* Static fallback (shown only if school-SUREVIEW.json fails to load / JS fails) */
 .subj-fallback { display: flex; flex-direction: column; gap: 6px; }
 .subj-fallback .fb-kla { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); margin-top: 8px; }
 .subj-fallback a { color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: rgba(255,255,255,0.03); }
@@ -381,7 +386,7 @@ html.mobile-ui footer { flex-direction: column; gap: 8px; text-align: center; pa
     <div class="nav-badge">CUBE</div>
     <div>
       <div class="nav-title">Marking Coach</div>
-      <div class="nav-sub">AI-powered HSC feedback</div>
+      <div class="nav-sub" id="navSub">AI-powered HSC feedback · by Sureview</div>
     </div>
   </div>
   <div class="nav-links">
@@ -391,6 +396,7 @@ html.mobile-ui footer { flex-direction: column; gap: 8px; text-align: center; pa
     <a href="#photos">Photo guide</a>
     <a href="#limits">Limitations</a>
     <a href="#privacy">Privacy</a>
+    <a href="#" id="myCodesNav" class="my-codes-link">My codes</a>
   </div>
 
 </nav>
@@ -399,6 +405,7 @@ html.mobile-ui footer { flex-direction: column; gap: 8px; text-align: center; pa
 <div class="hero">
   <div class="hero-inner">
     <div>
+      <div class="school-line" id="schoolLine" hidden></div>
       <h1>Get instant feedback on your <span>HSC answers</span></h1>
       <p class="hero-desc">
         The CUBE Marking Coach uses AI to analyse your written responses, check your CUBE annotations, and give you personalised feedback — instantly, any time.
@@ -409,7 +416,7 @@ html.mobile-ui footer { flex-direction: column; gap: 8px; text-align: center; pa
       <div class="cw-card">
         <div class="cw-label">Get started</div>
         <ul class="cw-steps">
-          <li><span class="n">1</span>Pick your subject and class below</li>
+          <li><span class="n">1</span>Pick your subject below and enter your class code</li>
           <li><span class="n">2</span>CUBE the question, write your answer, photograph it</li>
           <li><span class="n">3</span>Get instant, personalised feedback</li>
         </ul>
@@ -419,62 +426,36 @@ html.mobile-ui footer { flex-direction: column; gap: 8px; text-align: center; pa
   </div>
 </div>
 
-<!-- SUBJECT BROWSER — the central feature: faculty panels rendered from school-SIHS.json -->
+<!-- SUBJECT BROWSER — the central feature: faculty panels rendered from school-SUREVIEW.json -->
 <section id="choose" class="choose-section">
   <div class="choose-inner">
     <h2 class="choose-title">Choose your subject</h2>
-    <p class="choose-sub">Select your faculty, then your subject to get started.</p>
+    <p class="choose-sub">Select your faculty, then your subject to get started. Your class code unlocks it. Moving to a new device? <a href="#" class="my-codes-link">Bring your codes across</a>.</p>
     <div id="subjects">
       <div class="subj-fallback">
         <div class="fb-kla">Science</div>
-        <a href="app/?subject=EES" target="_blank" rel="noopener">🌏 12 Earth &amp; Environmental Science</a>
-        <a href="app/?subject=BIO&amp;class=12Bio-1" target="_blank" rel="noopener">🔬 12 Biology — 12Bio-1</a>
-        <a href="app/?subject=BIO&amp;class=12Bio-2" target="_blank" rel="noopener">🔬 12 Biology — 12Bio-2</a>
-        <a href="app/?subject=BIO&amp;class=12Bio-3" target="_blank" rel="noopener">🔬 12 Biology — 12Bio-3</a>
-        <a href="app/?subject=BIO&amp;class=12Bio-4" target="_blank" rel="noopener">🔬 12 Biology — 12Bio-4</a>
-        <a href="app/?subject=InvSci&amp;class=12InvSci-1" target="_blank" rel="noopener">🔬 12 Investigating Science — 12SIS1</a>
-        <a href="app/?subject=InvSci&amp;class=12InvSci-2" target="_blank" rel="noopener">🔬 12 Investigating Science — 12SIS2</a>
-        <a href="app/?subject=InvSci&amp;class=12InvSci-3" target="_blank" rel="noopener">🔬 12 Investigating Science — 12SIS3</a>
-        <a href="app/?subject=Chem&amp;class=Chem-1" target="_blank" rel="noopener">⚗️ 12 Chemistry — 12SCH1</a>
-        <a href="app/?subject=Chem&amp;class=Chem-2" target="_blank" rel="noopener">⚗️ 12 Chemistry — 12SCH2</a>
-        <a href="app/?subject=Chem&amp;class=Chem-3" target="_blank" rel="noopener">⚗️ 12 Chemistry — 12SCH3</a>
-        <a href="app/?subject=PHYS&amp;class=PHYS-1" target="_blank" rel="noopener">⚛️ 12 Physics — 12PH1</a>
-        <a href="app/?subject=PHYS&amp;class=PHYS-2" target="_blank" rel="noopener">⚛️ 12 Physics — 12PH2</a>
-        <a href="app/?subject=PHYS&amp;class=PHYS-3" target="_blank" rel="noopener">⚛️ 12 Physics — 12PH3</a>
-        <a href="app/?subject=PHYS&amp;class=PHYS-4" target="_blank" rel="noopener">⚛️ 12 Physics — 12PH4</a>
+        <a href="app/?subject=EES&amp;class=12EES-1" target="_blank" rel="noopener">🌏 12 Earth &amp; Environmental Science</a>
+        <a href="app/?subject=BIO&amp;class=12Bio-1" target="_blank" rel="noopener">🔬 12 Biology</a>
+        <a href="app/?subject=InvSci&amp;class=12InveSci-1" target="_blank" rel="noopener">🔬 12 Investigating Science</a>
+        <a href="app/?subject=Chem&amp;class=12Chem-1" target="_blank" rel="noopener">⚗️ 12 Chemistry</a>
+        <a href="app/?subject=PHYS&amp;class=12Phys-1" target="_blank" rel="noopener">⚛️ 12 Physics</a>
         <div class="fb-kla">HSIE</div>
-        <a href="app/?subject=BusS&amp;class=BusS-1" target="_blank" rel="noopener">📊 12 Business Studies — BusS-1</a>
-        <a href="app/?subject=BusS&amp;class=BusS-2" target="_blank" rel="noopener">📊 12 Business Studies — BusS-2</a>
-        <a href="app/?subject=BusS&amp;class=BusS-3" target="_blank" rel="noopener">📊 12 Business Studies — BusS-3</a>
-        <a href="app/?subject=LEG&amp;class=12LS-1" target="_blank" rel="noopener">⚖️ 12 Legal Studies — 12LS-1</a>
-        <a href="app/?subject=LEG&amp;class=12LS-2" target="_blank" rel="noopener">⚖️ 12 Legal Studies — 12LS-2</a>
-        <a href="app/?subject=ANCH&amp;class=12AHis" target="_blank" rel="noopener">🏛️ 12 Ancient History — 12AHis</a>
-        <a href="app/?subject=MHIST&amp;class=MHIST-1" target="_blank" rel="noopener">📜 12 Modern History — 12HMH1</a>
-        <a href="app/?subject=MHIST&amp;class=MHIST-2" target="_blank" rel="noopener">📜 12 Modern History — 12HMH2</a>
-        <a href="app/?subject=MHIST&amp;class=MHIST-3" target="_blank" rel="noopener">📜 12 Modern History — 12HMH3</a>
-        <a href="app/?subject=ECON&amp;class=ECON-1" target="_blank" rel="noopener">📈 12 Economics — 12HEC1</a>
-        <a href="app/?subject=ECON&amp;class=ECON-2" target="_blank" rel="noopener">📈 12 Economics — 12HEC2</a>
-        <a href="app/?subject=ECON&amp;class=ECON-3" target="_blank" rel="noopener">📈 12 Economics — 12HEC3</a>
-        <a href="app/?subject=Geo&amp;class=GEO-1" target="_blank" rel="noopener">🗺️ 12 Geography — 12HGE1</a>
-        <a href="app/?subject=Geo&amp;class=GEO-2" target="_blank" rel="noopener">🗺️ 12 Geography — 12HGE2</a>
-        <a href="app/?subject=Geo&amp;class=GEO-3" target="_blank" rel="noopener">🗺️ 12 Geography — 12HGE3</a>
-        <a href="app/?subject=SOR2&amp;class=SOR2" target="_blank" rel="noopener">🕊️ 12 Studies of Religion II — 12HRS1</a>
+        <a href="app/?subject=BusS&amp;class=12BusS-1" target="_blank" rel="noopener">📊 12 Business Studies</a>
+        <a href="app/?subject=LEG&amp;class=12LegS-1" target="_blank" rel="noopener">⚖️ 12 Legal Studies</a>
+        <a href="app/?subject=ANCH&amp;class=12AHist-1" target="_blank" rel="noopener">🏛️ 12 Ancient History</a>
+        <a href="app/?subject=MHIST&amp;class=12MHist-1" target="_blank" rel="noopener">📜 12 Modern History</a>
+        <a href="app/?subject=ECON&amp;class=12Econ-1" target="_blank" rel="noopener">📈 12 Economics</a>
+        <a href="app/?subject=Geo&amp;class=12Geo-1" target="_blank" rel="noopener">🗺️ 12 Geography</a>
+        <a href="app/?subject=SOR2&amp;class=12SOR2-1" target="_blank" rel="noopener">🕊️ 12 Studies of Religion II</a>
         <div class="fb-kla">PDHPE</div>
-        <a href="app/?subject=HlthM&amp;class=HlthM-1" target="_blank" rel="noopener">🏃 12 Health &amp; Movement Science — 12PHS-1</a>
-        <a href="app/?subject=HlthM&amp;class=HlthM-2" target="_blank" rel="noopener">🏃 12 Health &amp; Movement Science — 12PHS-2</a>
-        <a href="app/?subject=HlthM&amp;class=HlthM-3" target="_blank" rel="noopener">🏃 12 Health &amp; Movement Science — 12PHS-3</a>
-        <a href="app/?subject=HlthM&amp;class=HlthM-4" target="_blank" rel="noopener">🏃 12 Health &amp; Movement Science — 12PHS-4</a>
-        <a href="app/?subject=ComFam" target="_blank" rel="noopener">🏠 12 Community &amp; Family Studies</a>
+        <a href="app/?subject=HlthM&amp;class=12HlthM-1" target="_blank" rel="noopener">🏃 12 Health &amp; Movement Science</a>
+        <a href="app/?subject=ComFam&amp;class=12ComFam-1" target="_blank" rel="noopener">🏠 12 Community &amp; Family Studies</a>
         <div class="fb-kla">TAS</div>
-        <a href="app/?subject=EngS" target="_blank" rel="noopener">⚙️ 12 Engineering Studies</a>
+        <a href="app/?subject=EngS&amp;class=12EngS-1" target="_blank" rel="noopener">⚙️ 12 Engineering Studies</a>
         <div class="fb-kla">CAPA</div>
-        <a href="app/?subject=VISART&amp;class=12VA-1" target="_blank" rel="noopener">🎨 12 Visual Arts — 12VA-1</a>
-        <a href="app/?subject=VISART&amp;class=12VA-2" target="_blank" rel="noopener">🎨 12 Visual Arts — 12VA-2</a>
-        <a href="app/?subject=MUS1" target="_blank" rel="noopener">🎵 12 Music 1</a>
+        <a href="app/?subject=VISART&amp;class=12VA-1" target="_blank" rel="noopener">🎨 12 Visual Arts</a>
         <div class="fb-kla">VET</div>
-        <a href="app/?subject=Hosp&amp;class=HOSP-1" target="_blank" rel="noopener">🍽️ 12 Hospitality (Kitchen Operations and Cookery) — 11THC1</a>
-        <a href="app/?subject=Hosp&amp;class=HOSP-2" target="_blank" rel="noopener">🍽️ 12 Hospitality (Kitchen Operations and Cookery) — 11THC2</a>
-        <a href="app/?subject=Hosp&amp;class=HOSP-3" target="_blank" rel="noopener">🍽️ 12 Hospitality (Kitchen Operations and Cookery) — 11THC3</a>
+        <a href="app/?subject=Hosp&amp;class=12Hosp-1" target="_blank" rel="noopener">🍽️ 12 Hospitality (Kitchen Operations and Cookery)</a>
       </div>
     </div>
     <div class="activity-strip" id="activityStrip" style="display:none;">
@@ -1042,6 +1023,58 @@ window.CUBEAccess = (function () {
   };
 })();
 </script>
+<script src="cube-wallet-plus.js?v=20261223"></script>
+<script>
+// ── codesV2-v1.0 · school branding + My codes (2026-12-23) ─────────────────
+// cube.sureview.com.au            → the Sureview page (nothing changes)
+// cube.sureview.com.au/?school=X  → X's name, logo and colours from the Worker
+// (GET /school?id=X, pushed from the Codes sheet). Any failure leaves the
+// Sureview page as it is. window.CUBE_SCHOOL_ID is set only once the school
+// is confirmed, and subject links then carry &school=X.
+(function(){
+  var WORKER = "https://cube-proxy.alan-3e2.workers.dev";
+  window.CUBE_SCHOOL_ID = "";
+  function openCodes(ev){
+    if (ev) ev.preventDefault();
+    if (window.CUBEAccess && window.CUBEAccess.openWallet) window.CUBEAccess.openWallet();
+  }
+  document.querySelectorAll(".my-codes-link").forEach(function(a){ a.addEventListener("click", openCodes); });
+  var id = "";
+  try { id = (new URLSearchParams(location.search).get("school") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12); } catch(e){}
+  if (!id || id === "SUREVIEW") return;
+  fetch(WORKER + "/school?id=" + encodeURIComponent(id))
+    .then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+    .then(function(x){
+      var d = x.d || {};
+      if (!x.ok || !d.ok || !d.name) return;
+      window.CUBE_SCHOOL_ID = d.id || id;
+      document.title = d.name + " · CUBE Marking Coach";
+      var sub = document.getElementById("navSub");
+      if (sub) sub.textContent = d.name;
+      var line = document.getElementById("schoolLine");
+      if (line) {
+        line.innerHTML = "";
+        if (d.logo) {
+          var img = document.createElement("img");
+          img.className = "school-logo";
+          img.alt = "";
+          img.src = d.logo;
+          img.onerror = function(){ img.remove(); };
+          line.appendChild(img);
+        }
+        var t = document.createElement("span");
+        t.innerHTML = "For students at <b></b>";
+        t.querySelector("b").textContent = d.name;
+        line.appendChild(t);
+        line.hidden = false;
+      }
+      var root = document.documentElement.style;
+      if (d.primary) { root.setProperty("--gold", d.primary); root.setProperty("--gold-light", d.secondary || d.primary); }
+      if (typeof sendHeight === "function") setTimeout(sendHeight, 100);
+    })
+    .catch(function(){ /* leave the Sureview page as it is */ });
+})();
+</script>
 <script>
 // Tell Google Sites iframe the full document height so it removes the internal scrollbar
 function sendHeight() {
@@ -1076,8 +1109,9 @@ var CUBE_BUILD = "20260827a";
 // accordions, recent-activity strip (localStorage only). If the school file fails
 // to load, the static fallback markup above is left untouched (automatic rollback).
 (function(){
-  var SCHOOL_FILE = "school-SIHS.json";
-  var VER = "2026-07-12";
+  var SCHOOL_FILE = "school-SUREVIEW.json";   // codesV2-v1.0: sale page + every ?school= page
+  var VER = "2026-12-23";
+  var CLASS_FROM_CODE = false;                 // set from the school file (classFromCode)
   var KLA_META = {
     "Science": { desc: "Earth systems, biology, chemistry & investigation", color: "#69f0ae" },
     "HSIE":    { desc: "Humanities, society, business & law",               color: "#ffcc80" },
@@ -1090,7 +1124,20 @@ var CUBE_BUILD = "20260827a";
   function buildHref(code, cls){
     return "app/?subject=" + encodeURIComponent(code)
       + (cls ? "&class=" + encodeURIComponent(cls) : "")
+      + (window.CUBE_SCHOOL_ID ? "&school=" + encodeURIComponent(window.CUBE_SCHOOL_ID) : "")   // codesV2-v1.0
       + "&cv=" + CUBE_BUILD; // cache-bust JS-generated links too (static ones are stamped above)
+  }
+  // codesV2-v1.0 — with classFromCode the student never picks a class: the
+  // class comes from the code held for the subject (worked out at click time),
+  // and the subject's first class is only a fallback for codes with no class.
+  function fallbackClass(su){
+    var list = normaliseClasses(su);
+    return list.length ? list[0].tab : null;
+  }
+  function hrefFor(su, clsObj){
+    if (!CLASS_FROM_CODE) return buildHref(su.code, clsObj ? clsObj.tab : null);
+    var rec = (window.CUBEAccess && window.CUBEAccess.recordFor) ? window.CUBEAccess.recordFor(su.code) : null;
+    return buildHref(su.code, (rec && rec.cls) || fallbackClass(su));
   }
   function rememberLaunch(su, clsTab, clsLabel){
     try {
@@ -1118,13 +1165,13 @@ var CUBE_BUILD = "20260827a";
 
   fetch(SCHOOL_FILE + "?v=" + VER, { cache: "no-cache" })
     .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-    .then(render)
+    .then(function(school){ CLASS_FROM_CODE = !!(school && school.classFromCode); render(school); })
     .catch(function(err){ console.warn("CUBE landing: school config unavailable, using static list.", err); });
 
   function launchLink(subj, clsObj, cssClass, label){
     var a = document.createElement("a");
     a.className = cssClass;
-    a.href = buildHref(subj.code, clsObj ? clsObj.tab : null);
+    a.href = hrefFor(subj, clsObj);
     a.target = "_blank";
     a.rel = "noopener";
     a.innerHTML = label;
@@ -1133,11 +1180,12 @@ var CUBE_BUILD = "20260827a";
     // while ACCESS_GATE is off, so nothing changes for them until go-live.
     a.addEventListener("click", function(ev){
       rememberLaunch(subj, clsObj ? clsObj.tab : null, clsObj ? clsObj.label : null);
+      a.href = hrefFor(subj, clsObj);                        // codesV2-v1.0 — class from the held code
       if (!window.CUBEAccess) return;                       // wallet absent → old behaviour
       if (window.CUBEAccess.codeFor(subj.code)) return;     // already held → straight through
       ev.preventDefault();
       window.CUBEAccess.ensure(subj.code, { subjectName: subj.name }).then(function(){
-        window.open(a.href, "_blank", "noopener");
+        window.open(hrefFor(subj, clsObj), "_blank", "noopener");
       });
     });
     return a;
@@ -1223,8 +1271,8 @@ var CUBE_BUILD = "20260827a";
     var match = school.subjects.filter(function(su){ return su.code === last.subject; })[0];
     if (!match) return null;
     var clsList = normaliseClasses(match);
-    var clsObj = last.cls ? clsList.filter(function(c){ return c.tab === last.cls; })[0] : null;
-    if (last.cls && !clsObj) return null; // stored class no longer exists in the school file
+    var clsObj = (!CLASS_FROM_CODE && last.cls) ? clsList.filter(function(c){ return c.tab === last.cls; })[0] : null;
+    if (!CLASS_FROM_CODE && last.cls && !clsObj) return null; // stored class no longer exists in the school file
     var card = document.createElement("div");
     card.className = "cw-card";
     card.innerHTML =
@@ -1262,7 +1310,7 @@ var CUBE_BUILD = "20260827a";
   }
 
   function card(su, meta){
-    var classes = normaliseClasses(su);
+    var classes = CLASS_FROM_CODE ? [] : normaliseClasses(su);   // codesV2-v1.0 — no class picker
     var accent = su.accent || meta.color || "#c9a84c";
     var badgeText = classes.length === 0 ? "Tap to start" : classes.length === 1 ? "1 class" : classes.length + " classes";
     var inner =
@@ -1378,6 +1426,6 @@ var CUBE_BUILD = "20260827a";
   style="position:fixed;left:6px;bottom:6px;z-index:99999;font-family:monospace;font-size:9px;
          line-height:1;color:rgba(255,255,255,0.28);background:rgba(0,0,0,0.35);
          padding:3px 6px;border-radius:6px;pointer-events:auto;cursor:pointer;user-select:none;"
-  onclick="this.style.fontSize=this.style.fontSize==='9px'?'13px':'9px';this.style.color=this.style.color.indexOf('0.28')>-1?'rgba(201,168,76,0.9)':'rgba(255,255,255,0.28)';">CUBE Landing · v7.4 privacy-v1.0 · 2026-11-07</div>
+  onclick="this.style.fontSize=this.style.fontSize==='9px'?'13px':'9px';this.style.color=this.style.color.indexOf('0.28')>-1?'rgba(201,168,76,0.9)':'rgba(255,255,255,0.28)';">CUBE Landing · v8.0 codesV2-v1.0 · 2026-12-23</div>
 </body>
 </html>

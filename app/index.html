@@ -280,12 +280,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
-    // ─── SINGLE SOURCE OF TRUTH FOR BUILD VERSION ───────────────────────────
-    // Change this ONE line each deploy. The console log AND the corner tag both
-    // read from it, so the visible version can never drift out of sync again.
-    window.CUBE_BUILD = "v3.19 · 2026-12-23 · codesV2-v1.0 (wallet add-on: all-subject codes, transfer codes, My codes; a private school's class code sets the class; needs Worker v5.9) · was v3.18 · 2026-12-19 · feedbackwording-v1.0 (sentence pattern highlights HOWEVER / ALTHOUGH / DESPITE in purple as well as SO / BECAUSE / BUT; pairs with Worker v5.5) · was v3.17 · 2026-12-19 · connbold-v1.0 (BIO/CHEM/PHYS: the EES filter that un-bolds non-connective **…** spans now runs for these subjects too — e.g. Q35 \"Non-coding DNA\" shown as a connective) · was v3.16 · 2026-12-19 · scitask-v1.1 (BIO/CHEM/PHYS: answer-the-question cap ONLY for an off-question answer — onQuestion false or every row Missing; verified science error still caps at marks − 1; otherwise rows show as uncapped How to improve this answer feedback; needs Worker v5.4) · was v3.15 · 2026-12-19 · scitask-v1.0 (science task check — answer-the-question cap + verified science-error cap — now also runs for BIO / CHEM / PHYS; assess shows JUDGEMENT label; PRO/CON panel shows ~ Partly for a side that is named but not developed; needs Worker v5.3 scitask-v1.0) · was v3.14 · 2026-11-08 · eestask-v1.2 (EES: each element the question names judged separately — named-but-unexplained fires the cap; a verified science error caps at marks − 1; needs Worker v5.0) · was v3.13 · 2026-11-08 · eestask-v1.1 (EES cap needs ≥1 Missing row — partial rows alone never cap; focus tidied + shown as 'What the question asks for'; needs Worker v4.9) · was v3.12 · 2026-11-08 · eestask-v1.0 (EES answer-the-question gate: mark + Write XP capped from eesTaskCheck rows; needs Worker v4.8) · gatelog-v1.0 (Sheet/leaderboard mark now uses the same gate chain as the report — fixes VA coverage + MHIST structure caps not reaching the Sheet) · was v3.11-demo · 2026-11-07 · doorLockdown-v1.1 (saved codes re-checked) · demoIsolation (log/leaderboard send code) · otherBox-v1.0 · doorLockdown-v1.0 · was v3.9-dc6 2026-09-04 · directivecoverage-v1.2 (BusS, advisory + causal-fix + soft-thin cap) · stage1-whole-question-v2.0 · whole-question headings with stimulus boxes recognised · section preambles no longer disqualify a heading · self-contradictory questionNotFound retried once · parse-repair-v1.0 · wallet-v1.1 · classgate-v1.0 · json-multiobject-v1.0 · stage2-stream-v1.0 · buildtag-v1.1 · mhist-argstructure-v1.0 · subjectcode-scope-v1.1 · mhist-argnet-v1.1 · mhist-argscope-v1.1";
+    window.CUBE_BUILD = "v3.21 · 2026-12-23 · photoOrder-v1.0";
 
-    // Configure pdf.js worker
     if (typeof pdfjsLib !== 'undefined') {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
         'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -672,9 +668,6 @@ window.CUBEAccess = (function () {
 </script>
 <script src="../cube-wallet-plus.js?v=20261223"></script>
 <script type="text/babel">
-// ── wallet-v1.0 ────────────────────────────────────────────────────────
-// Attaches this subject's class code to every gated request. Returns {}
-// when no code is held, which is harmless while ACCESS_GATE is off.
 function cubeAccessHeaders(){
   try {
     var subj = (window.config && config.subjectCode) ||
@@ -682,26 +675,20 @@ function cubeAccessHeaders(){
     var h = (window.CUBEAccess && window.CUBEAccess.headers(subj)) || {};
     var cls = (window.config && config.studentClass) ||
               new URLSearchParams(window.location.search).get("class") || "";
-    if (cls) h["X-Class"] = cls;   // classgate-v1.0 — page class for the server-side class check
+    if (cls) h["X-Class"] = cls;
     return h;
   } catch(e){ return {}; }
 }
-// codesV2-v1.0 — a private school's class code sets the class shown here
-// (the Worker does the same for every log row, so the sheet is right either way).
 window.addEventListener("cube:code", function(e){
   try {
     if (e.detail && e.detail.cls) { window.__cubeCodeClass = e.detail.cls; config.studentClass = e.detail.cls; }
   } catch(x){}
 });
-// Students can deep-link or bookmark straight into the coach, bypassing the
-// landing page, so the prompt has to exist here too.
 (function(){
   try {
     var p = new URLSearchParams(window.location.search);
     var subj = p.get("subject") || "";
     if (!subj || !window.CUBEAccess) return;
-    // wallet-v1.1 — always defer to ensure() on load; it awaits the gate status
-    // and re-prompts when the held code is for a DIFFERENT class than this page.
     window.addEventListener("load", function(){
       setTimeout(function(){ window.CUBEAccess.ensure(subj); }, 400);
     });
@@ -711,11 +698,6 @@ window.addEventListener("cube:code", function(e){
 const { useState, useRef, useEffect } = React;
 console.log("CUBE Marking Coach — build " + window.CUBE_BUILD + " · rotateFix");
 
-// ─── CONFIG — loaded from config.json at startup ──────────────────────────────
-// config.json lives in the same directory as index.html (one per subject repo).
-// It contains: subjectCode, subjectName, syllabus, bandRules, leaderboardUrl,
-//              sheetTabFull, leaderboardTip, directiveTiers, connectives
-// This index.html is subject-agnostic — do not add subject-specific logic here.
 let config = {
   subjectCode: "EES",
   subjectName: "HSC Marking Coach",
@@ -724,19 +706,14 @@ let config = {
   leaderboardUrl: "",
   logUrl: "",
   sheetTabFull: "EES",
-  syllabus: {},
-  bandRules: {},
   directiveTiers: {},
   connectives: { preferred:["so","because","but"], accepted:[], contrast:[] },
 };
 
-// Load config.json from same directory — runs once before React mounts
 async function _f674dd() {
   try {
-    // Read ?subject=EES (or BS/HM/ES) from the URL — default to EES
     const params  = new URLSearchParams(window.location.search);
     const subject = (params.get("subject") || "EES").toUpperCase().replace(/[^A-Z0-9]/g,"");
-    // Map short URL codes to config filenames
     const CONFIG_FILES = { EES:"config-EES", BS:"config-BusS", BUSS:"config-BusS", HM:"config-HlthM", HLTHM:"config-HlthM", ES:"config-EngS", ENGS:"config-EngS", CF:"config-ComFam", COMFAM:"config-ComFam", BIO:"config-Bio", BIOLOGY:"config-Bio", LEG:"config-Legal", LEGAL:"config-Legal", VISART:"config-VisArt", VA:"config-VisArt", ANCH:"config-AncH", ANCHIST:"config-AncH", MHIST:"config-MHIST", MODH:"config-MHIST", MODERNHIST:"config-MHIST", MODERNHISTORY:"config-MHIST", ECON:"config-ECON", ECONOMICS:"config-ECON", CHEM:"config-Chem", PHYS:"config-PHYS", PHYSICS:"config-PHYS", GEO:"config-Geo", INVSCI:"config-InvSci", SOR2:"config-SOR2", SOR:"config-SOR2", HOSP:"config-Hosp", MUS1:"config-Music1", MUSIC1:"config-Music1" };
     const configName  = CONFIG_FILES[subject] || "config-EES";
     const configFile  = "../" + configName + ".json?v=" + Date.now();
@@ -744,31 +721,21 @@ async function _f674dd() {
     if (!res.ok) throw new Error(configName + ".json not found (HTTP " + res.status + ")");
     const data = await res.json();
     config = { ...config, ...data };
-    // Read optional ?class= param (used by Biology and Legal Studies for per-class sheet routing)
     const classParam = params.get("class") || "";
     if (classParam) config.studentClass = classParam;
-    if (window.__cubeCodeClass) config.studentClass = window.__cubeCodeClass;   // codesV2-v1.0 — class from the code wins
+    if (window.__cubeCodeClass) config.studentClass = window.__cubeCodeClass;
     console.log("✅ Config loaded:", config.subjectCode, config.subjectName, classParam ? "class=" + classParam : "");
   } catch(e) {
     console.error("❌ Failed to load config:", e.message);
   }
 }
 
-// ─── CONSTANTS (subject-independent) ─────────────────────────────────────────
 const BAND_MAP = [[0,5,"Band 2"],[6,9,"Band 3"],[10,13,"Band 4"],[14,17,"Band 5"],[18,20,"Band 6"]];
 const _2c7e13 = (score, maxScore=20) => {
   const scaled = maxScore > 0 ? Math.round((score / maxScore) * 20) : 0;
   return BAND_MAP.find(([lo,hi])=>scaled>=lo&&scaled<=hi)?.[2] || "Band 2";
 };
 
-// ── directivecoverage-v1.1: causal applicability for MULTI-DIRECTIVE questions ──
-// Causal applicability was keyed to the PRIMARY directive only. A BusS report question
-// (describe … justify … recommend …) has a tier-2 primary (describe) → causal marked N/A,
-// which ignored the reasoning that justify & recommend (tier 4) live on — the report even
-// awarded a causal-reasoning medal while scoring the dimension N/A. This widens the test:
-// causal is applicable if ANY directive is tier 3/4. RAISE-ONLY (never narrows), BusS-ONLY,
-// and only for >=2 distinct directives — single-directive and every non-BusS question keep
-// the exact primary-directive value. FAIL-SOFT: no config tiers → the passed-in fallback.
 const causalAppFromAllDirs = (dirs, subjectCode, config, primaryVal) => {
   try {
     if (String(subjectCode||"").toUpperCase() !== "BUSS") return primaryVal;
@@ -783,15 +750,7 @@ const causalAppFromAllDirs = (dirs, subjectCode, config, primaryVal) => {
   } catch(_) { return primaryVal; }
 };
 
-// ── covgate-v1.0 (VA only): cap = round(marks × addressedFraction, floor 1) when any coverage row is unaddressed; withEvidence never gates; fail-soft ──
-// investigation-v1.0 - EXPERIMENTAL-DESIGN GATE (parallels vaCoverageGate). NESA's procedure
-// ladder REQUIRES both "how the IV is changed" AND "how the DV is measured" to score above the
-// "features of a relevant investigation" band; a fluent procedure with no measurable DV still
-// averages high across the 5 design dimensions, so a hard cap is needed. Fires ONLY on a
-// genuinely ABSENT IV-change or DV-measurement (score <= 1) - an imprecise-but-present method
-// (score 2) is left to the rubric average, to avoid under-marking real answers. Cap = features
-// band ~ round(marks * FEATURES_BAND_FRACTION), floored at 1. Only ever LOWERS. FAIL-SOFT.
-const FEATURES_BAND_FRACTION = 0.5;   // TUNABLE: features band as a fraction of the question marks
+const FEATURES_BAND_FRACTION = 0.5;
 const investigationGate = (isInv, a, marks, rawAwarded) => {
   try {
     if (!isInv || rawAwarded === null || rawAwarded === undefined) return null;
@@ -800,13 +759,13 @@ const investigationGate = (isInv, a, marks, rawAwarded) => {
     if (!inv) return null;
     const iv = inv.ivManipulation && typeof inv.ivManipulation.score === "number" ? inv.ivManipulation.score : null;
     const dv = inv.dvMeasurement  && typeof inv.dvMeasurement.score  === "number" ? inv.dvMeasurement.score  : null;
-    if (iv === null || dv === null) return null;   // can't judge -> don't cap
+    if (iv === null || dv === null) return null;
     const missing = [];
     if (iv <= 1) missing.push("how the independent variable is changed");
     if (dv <= 1) missing.push("how the dependent variable is measured");
-    if (missing.length === 0) return null;         // both present -> no cap
+    if (missing.length === 0) return null;
     const cap = Math.max(1, Math.round(marks * FEATURES_BAND_FRACTION));
-    if (cap >= rawAwarded) return null;            // the gate only ever LOWERS a mark
+    if (cap >= rawAwarded) return null;
     return { cap, missing, kind:"investigation" };
   } catch (_) { return null; }
 };
@@ -826,57 +785,20 @@ const vaCoverageGate = (isVA, a, marks, rawAwarded) => {
   } catch (_) { return null; }
 };
 
-// ── directivecoverage-v1.0 (BusS multi-directive report questions) ───────────
-// WHY: a describe-primary report question (describe … justify … recommend …) marks
-// on 2 literacy dims only (causal + modality go N/A for tier-2 primary), so a strong
-// report and a well-written-but-unargued one both top out — the mark cannot see that
-// justify/recommend were thin. The Worker now emits specialCheck.directiveCoverage[]:
-// one deterministic row per directive verb the question contains, each judged
-// addressed/depth. This gate reads those rows. ADVISORY BY DEFAULT: it computes what
-// the coverage cap WOULD be and surfaces a panel, but does NOT move the mark until
-// DIRECTIVE_COVERAGE_HARD_CAP is flipped to true — so shipping it is byte-identical to
-// the current mark. Only depth:"absent" / addressed:false gates (mirrors VA: thin
-// "sketched" coverage is the rubric's job, not the gate's). FAIL-SOFT: no rows → null.
-// ── mhist-argstructure-v1.0 · MODERN HISTORY ARGUMENT-STRUCTURE CLAMP (MHIST only) ──
-// WHY: with the verified NESA floor anchor injected and MATCHING, three reruns of the
-// 2019 9(b) top-scoring exemplar still returned 25, 25 and 24 — the marker read the
-// anchor, correctly described the response as "additive rather than ranked", and then
-// scored 5/5 anyway. Instruction cannot pin the number (the wall VA and ANCH both hit).
-// But across six observed runs the STRUCTURAL classification was right every time, so
-// this binds the score to that classification instead of asking for it: worker v4.3
-// returns argumentStructure "ranked" | "additive"; "additive" clamps modality and
-// logicalFlow at 4, which on a 25-mark question yields 5,5,4,4 = 23 deterministically.
-// "ranked" applies NO clamp, so a genuinely comparative response to the same question
-// can still reach 25 — this is why a flat per-question cap would be wrong.
-// FAIL-SOFT: field absent (non-MHIST, older worker) → null → mark unchanged.
-// mhist-argscope-v1.1: the additive->floor rule is calibrated for the 25-mark Section II/III
-// evaluate essays (9(b), 13(a)) where a ranked argument IS the Band 6 ceiling. It must NOT
-// touch the shorter Section IV parts — NESA verifiably awarded the 12-mark source question
-// 20(c) FULL marks on an additive structure. Scope the clamp to extended responses only.
 const ARGSTRUCT_MIN_MARKS  = 20;
 const ARGSTRUCT_CLAMP_DIMS = ["modality", "logicalFlow"];
 const ARGSTRUCT_CLAMP_MAX  = 4;
-// mhist-argnet-v1.1: text-only comparative-ranking net (see gate below). Reads the student's
-// OWN writing, not the model's noisy argumentStructure label; if explicit ranking language is
-// present the clamp is suppressed. One-directional — only ever PREVENTS a downward clamp.
-// Validated: 13(a) matches ("prioritisation") -> 25; all four 9(b) runs miss -> deterministic 23.
 const ARGSTRUCT_RANK_MARKERS = /\b(?:most|least)\s+(?:significant|important|decisive|effective|successful|influential|responsible)\b|\b(?:more|less)\s+(?:significant|important|decisive|effective|successful|influential)\s+than\b|\bsecondary\s+to\b|\boutweigh(?:s|ed|ing)?\b|\bpriorit(?:is|iz)(?:e|es|ed|ing|ation)\b|\bnot\s+of\s+absolute\b|\b(?:primary|chief|decisive)\s+(?:factor|cause|driver|reason)s?\b/i;
 const mhistStructureGate = (isMhist, a, marks, rawAwarded) => {
   try {
     if (!isMhist) return null;
     if (String(a?.argumentStructure || "").toLowerCase() !== "additive") return null;
-    // mhist-argscope-v1.1: only extended-response essays carry the ranked-argument ceiling.
-    // Short/source parts (e.g. 20(c) 12-mark, 20(a) 5-mark) are never clamped.
     if (!(marks >= ARGSTRUCT_MIN_MARKS)) return null;
-    // mhist-argnet-v1.1: comparative-ranking net — suppress the clamp when the student's
-    // own writing carries explicit ranking language (the model under-called "additive").
     if (ARGSTRUCT_RANK_MARKERS.test(String(a?.studentResponseText || ""))) return null;
     if (rawAwarded === null || rawAwarded === undefined) return null;
     if (!marks || marks <= 0) return null;
     const r = a?.rubric;
     if (!r) return null;
-    // Recompute the mark with the two argument-carrying dimensions clamped, using the
-    // SAME applicability rule as the uncapped formula so the two can never disagree.
     let sum = 0, n = 0;
     for (const k of ["causalConnectives","complexNounGroups","modality","logicalFlow"]) {
       const d = r[k];
@@ -890,12 +812,12 @@ const mhistStructureGate = (isMhist, a, marks, rawAwarded) => {
     }
     if (n === 0) return null;
     const cap = Math.min(Math.round((sum / (5 * n)) * marks), marks);
-    if (cap >= rawAwarded) return null;   // never raise a mark, only hold it down
+    if (cap >= rawAwarded) return null;
     return { cap, dims: ARGSTRUCT_CLAMP_DIMS.slice() };
   } catch (_) { return null; }
 };
 
-const DIRECTIVE_COVERAGE_HARD_CAP = false;   // flip to true to let the gate lower marks
+const DIRECTIVE_COVERAGE_HARD_CAP = false;
 const directiveCoverageGate = (a, marks, rawAwarded, config) => {
   try {
     const rows = a?.specialCheck?.directiveCoverage;
@@ -907,21 +829,7 @@ const directiveCoverageGate = (a, marks, rawAwarded, config) => {
     const isMissing = r => r.addressed === false || String(r.depth||"").toLowerCase() === "absent";
     const missing = clean.filter(isMissing).map(r => String(r.directive || r.requirement || "").trim()).filter(Boolean);
     const addressed = clean.length - missing.length;
-    // structural cap: unchanged — proportional to fully-missing directives
     const structuralCap = missing.length > 0 ? Math.max(1, Math.round(marks * addressed / clean.length)) : marks;
-    // directivecoverage-v1.2: SOFT cap on a THIN (depth:"sketched") tier-3/4 directive.
-    // "Thin" alone never used to move the mark — only a fully-missing directive did. But a
-    // justify/recommend that is PRESENT yet thin ("explains what X does" rather than "argues
-    // why X is best") is exactly the boundary NESA's own bands draw: 17–20 requires the
-    // response "clearly provides an argument" / "detailed reasons"; 13–16 only requires it
-    // "provides an argument" / "reasons". A thin tier-3/4 directive means the top band's own
-    // wording is not met, so it ceilings the mark at the second-band boundary rather than
-    // leaving it entirely to the literacy sub-scores (which measure writing craft, not
-    // argument strength). Ceiling = 80% of marks, rounded down — calibrated against the
-    // standard 20-mark Section III band structure (17-20 / 13-16 / 9-12); review this ratio
-    // if the gate is ever used on a different mark allocation. Combined with the structural
-    // cap via Math.min so a genuinely MISSING directive still caps harder than a merely thin
-    // one. BusS-only in practice (only BusS emits directiveCoverage rows).
     const tiers = (config && config.directiveTiers) || {};
     const tierOf = (w) => {
       const word = String(w||"").toLowerCase().trim();
@@ -940,27 +848,22 @@ const directiveCoverageGate = (a, marks, rawAwarded, config) => {
     const cap = Math.min(structuralCap, softCap);
     const wouldCap = cap < rawAwarded && (missing.length > 0 || thin.length > 0);
     return { rows: clean, total: clean.length, addressed, missing, thin, cap, wouldCap };
-  } catch (_) { return null; }   // report rendering must never crash on odd JSON
+  } catch (_) { return null; }
 };
 
-// ── eestask-v1.0 (EES only): cap = round-half-up(marks × credit ÷ rows) from specialCheck.eesTaskCheck (met 1 / partial 0.5 / absent 0); lowers only; no floor; fail-soft ──
-// scitask-v1.0: the same gate now also runs for Biology, Chemistry and Physics (Worker v5.3 sends the rows).
 const SCI_TASK_SUBJECTS = ["EES", "BIO", "CHEM", "PHYS"];
 const isSciTaskSubject = (code) => SCI_TASK_SUBJECTS.includes(String(code || "").toUpperCase());
-// scitask-v1.1: BIO/CHEM/PHYS use the lenient coverage rule (cap only an off-question answer) + uncapped feedback.
 const isSciLenient = (code) => ["BIO", "CHEM", "PHYS"].includes(String(code || "").toUpperCase());
 const sciGateOpts = (code) => isSciLenient(code) ? { lenient: true } : undefined;
 const EES_TASK_PARTIAL_CREDIT = 0.5;
 const EES_TASK_STATUSES = ["met", "partial", "absent"];
 const roundHalfUp = (x) => Math.round(x + 1e-9);
-// eestask-v1.1: tidy the displayed focus (strip "The student must…", capitalise)
 const eesTidyFocus = (f) => {
   const t = String(f || "").trim()
     .replace(/^(?:this question asks (?:you|the student) to show|the students?\s+(?:must|needs? to|should|has to|is required to|are required to)|students?\s+(?:must|need to|should)|you\s+(?:must|need to|should))\s*:?\s*/i, "")
     .replace(/[.\s]+$/, "");
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
 };
-// eestask-v1.2: elements judged separately; coverage cap needs an absent row/element; verified science error → marks − 1
 const eesNorm = (t) => String(t || "").toLowerCase().replace(/\[\?\]/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
 const eesQuoteInResponse = (quote, responseText) => {
   const q = eesNorm(quote), r = eesNorm(responseText);
@@ -1017,13 +920,12 @@ const eesTaskGate = (isEES, a, marks, rawAwarded, sciOpts) => {
                evidence: String(r.evidence || "").trim(), note: String(r.note || "").trim(),
                elements: els.map(e => ({ name: String(e.name || "").trim(), status: st(e), note: String(e.note || "").trim() })) };
     });
-    const offQuestion = (tc && tc.onQuestion === false) || shown.every(r => r.status === "absent");   // scitask-v1.1
-    const capCoverage = (sciOpts && sciOpts.lenient) ? offQuestion : anyAbsent;   // EES: any Missing row (unchanged)
+    const offQuestion = (tc && tc.onQuestion === false) || shown.every(r => r.status === "absent");
+    const capCoverage = (sciOpts && sciOpts.lenient) ? offQuestion : anyAbsent;
     const coverageCap = capCoverage ? Math.min(marks, roundHalfUp(marks * credit / rows.length)) : marks;
     const errorCap = errors.length ? Math.max(0, marks - 1) : marks;
     const cap = Math.min(coverageCap, errorCap);
-    if (cap >= rawAwarded) {   // the gate only ever LOWERS a mark
-      // scitask-v1.1: feedback mode (BIO/CHEM/PHYS) — nothing capped, but show what to strengthen.
+    if (cap >= rawAwarded) {
       if (!(sciOpts && sciOpts.feedback)) return null;
       const notMet = shown.some(r => r.status !== "met");
       if (!notMet && !errors.length) return null;
@@ -1040,7 +942,6 @@ const eesTaskGate = (isEES, a, marks, rawAwarded, sciOpts) => {
     };
   } catch (_) { return null; }
 };
-// eestask-v1.0: per-row XP scaled by cap ÷ raw mark; Write XP = sum of the rows
 const eesRowXP = (score, xpScale) => (xpScale === null || xpScale === undefined) ? score : roundHalfUp(score * xpScale);
 const eesGatedWriteXP = (r, causalAppl, modalAppl, dimMax, xpScale) => {
   const rb = (r && r.rubric) || {};
@@ -1051,7 +952,6 @@ const eesGatedWriteXP = (r, causalAppl, modalAppl, dimMax, xpScale) => {
   dims.push(rb.logicalFlow);
   return dims.reduce((t, d) => t + eesRowXP(Math.min((d && d.score) || 0, dimMax), xpScale), 0);
 };
-// gatelog-v1.0: one gate chain for every mark shown or logged
 const finalMarkFromGates = (g, raw) =>
   g.cov ? g.cov.cap
   : g.inv ? g.inv.cap
@@ -1116,7 +1016,6 @@ function EesTaskPanel({ gate, marks, print }) {
   );
 }
 
-// ── Feedback plan: how many medals & missions to SHOW, driven by marks lost (build 2026-07-05) ──
 const getFeedbackPlan = (marksLost) => {
   const lost = (marksLost == null || isNaN(marksLost)) ? 1 : Math.max(0, marksLost);
   if (lost <= 0) return { medals: 2, missions: 1, isPerfect: true };
@@ -1124,6 +1023,7 @@ const getFeedbackPlan = (marksLost) => {
   if (lost === 2) return { medals: 1, missions: 2, isPerfect: false };
   return { medals: 1, missions: 3, isPerfect: false };
 };
+
 const normaliseMissions = (a) => {
   if (!a) return [];
   if (Array.isArray(a.missions)) return a.missions.filter(m => m && (m.weakness || m.targetCategory));
@@ -1131,19 +1031,7 @@ const normaliseMissions = (a) => {
   return [];
 };
 
-// ─── HELPERS ─────────────────────────────────────────────────────────────────
 
-// ─── IMAGE INGEST — orientation-safe JPEG re-encode ─────────────────────────
-// rotateFix-v2.0: the old pipeline parsed the EXIF Orientation tag manually and
-// applied its own canvas rotation. Modern browsers ALREADY auto-apply EXIF
-// orientation when an image element is decoded (image-orientation: from-image
-// is the default), so phone photos were rotated TWICE and reached the model
-// sideways — while the object-URL preview looked upright to the student.
-// DO NOT reintroduce manual EXIF transforms here.
-// _c90809: decode via <img> (browser orients it), downscale, re-encode JPEG.
-// The returned dataUrl is used as the preview, so the student sees EXACTLY the
-// pixels the model receives; the ↻ button handles any page with no EXIF tag
-// (screenshots, some PDF exports) that arrives genuinely sideways.
 const _c90809 = (f) => new Promise((res, rej) => {
   const objectUrl = URL.createObjectURL(f);
   const img = new Image();
@@ -1164,12 +1052,11 @@ const _c90809 = (f) => new Promise((res, rej) => {
   img.src = objectUrl;
 });
 
-// Rotate an already-ingested page 90° clockwise. Four taps = full circle.
 const _8c2e35 = (b64) => new Promise((res, rej) => {
   const img = new Image();
   img.onload = () => {
     const canvas = document.createElement("canvas");
-    canvas.width = img.height;   // dimensions swap on a 90° turn
+    canvas.width = img.height;
     canvas.height = img.width;
     const ctx = canvas.getContext("2d");
     ctx.translate(canvas.width, 0);
@@ -1184,16 +1071,12 @@ const _8c2e35 = (b64) => new Promise((res, rej) => {
 
 const _d0c6fa = (str) => String(str || "").replace(/[`${}\\]/g, "").trim().slice(0, 200);
 
-// ── safeParseJSON (parse-repair-v1.0) ────────────────────────────────────────
-// Model JSON (Stage 1 Haiku, Stage 2 Sonnet) sometimes arrives malformed: a
-// stray unescaped double-quote inside a string value (feedback quoting a phrase
-// like "role of state sovereignty"), a raw newline/tab inside a value, or a
-// trailing comma. Each throws e.g. "Expected ',' or '}' after property value".
-// We try a STRICT parse first — so every valid payload is untouched and this
-// path stays behaviour-identical — and only on failure run a state-machine
-// repair, then parse again. If it still fails (e.g. a truncated response →
-// "Unterminated string"), we log the raw text and re-throw so the caller's
-// catch shows its user-facing message. A truncation means max_tokens, not this.
+const replyError = (data, res, otherwise) => {
+  const err = new Error(data.message || otherwise);
+  err.isRefusal = !!data.message && res.status !== 502;
+  return err;
+};
+
 function safeParseJSON(text, label) {
   try {
     return JSON.parse(text);
@@ -1211,16 +1094,13 @@ function safeParseJSON(text, label) {
   }
 }
 
-// String-aware repair for the breakages above. Walks char by char tracking
-// whether we are inside a string; only edits inside-string content, so
-// structural JSON and legitimate commas/braces inside strings are preserved.
 function repairJSON(s) {
   let out = "";
   let inStr = false;
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];
     if (!inStr) {
-      if (ch === ",") {                        // drop a trailing comma before } or ]
+      if (ch === ",") {
         let j = i + 1;
         while (j < s.length && (s[j] === " " || s[j] === "\t" || s[j] === "\n" || s[j] === "\r")) j++;
         if (s[j] === "}" || s[j] === "]") continue;
@@ -1229,23 +1109,23 @@ function repairJSON(s) {
       if (ch === '"') inStr = true;
       continue;
     }
-    if (ch === "\\") {                          // preserve an existing escape verbatim
+    if (ch === "\\") {
       out += ch;
       if (i + 1 < s.length) { out += s[i + 1]; i++; }
       continue;
     }
-    if (ch === '"') {                          // real terminator, or stray inner quote?
+    if (ch === '"') {
       let j = i + 1;
       while (j < s.length && (s[j] === " " || s[j] === "\t" || s[j] === "\n" || s[j] === "\r")) j++;
       const next = j < s.length ? s[j] : "";
       if (next === "" || next === "," || next === "}" || next === "]" || next === ":") {
-        out += ch; inStr = false;              // genuine close
+        out += ch; inStr = false;
       } else {
-        out += '\\"';                          // inner quote — escape it
+        out += '\\"';
       }
       continue;
     }
-    if (ch === "\n") { out += "\\n"; continue; }  // raw control chars → escaped
+    if (ch === "\n") { out += "\\n"; continue; }
     if (ch === "\r") { out += "\\r"; continue; }
     if (ch === "\t") { out += "\\t"; continue; }
     out += ch;
@@ -1253,23 +1133,12 @@ function repairJSON(s) {
   return out;
 }
 
-// ── extractLastJsonObject (json-multiobject-v1.0 · stage2-stream-v1.0 · buildtag-v1.1 · mhist-argstructure-v1.0) ────────────────────────────
-// A model (esp. Haiku at Stage 1) sometimes emits TWO JSON objects in one
-// response: it writes an initial answer, reasons out loud that it was wrong,
-// then prints a corrected object. The old first-{ … last-} span captured BOTH
-// objects PLUS the prose between them → "Unexpected non-whitespace character
-// after JSON at position N". This walks the text string-aware (skipping braces
-// inside strings and escapes), collecting every balanced top-level {…} object,
-// and returns the LAST complete one — the model's final answer. Falls back to
-// the naive first-{/last-} span if no complete object is found (e.g. a
-// truncated response) so safeParseJSON's repair path can still try, or null if
-// there is no object at all.
 function extractLastJsonObject(raw) {
   let inStr = false, depth = 0, start = -1, last = null;
   for (let i = 0; i < raw.length; i++) {
     const ch = raw[i];
     if (inStr) {
-      if (ch === "\\") { i++; continue; }   // skip the escaped character
+      if (ch === "\\") { i++; continue; }
       if (ch === '"') inStr = false;
       continue;
     }
@@ -1284,7 +1153,6 @@ function extractLastJsonObject(raw) {
   return (f === -1 || l === -1) ? null : raw.slice(f, l + 1);
 }
 
-// feedback v1 — static help content (flat single-layer list; teacher-editable)
 const _82400f = [
   { q: "It says it can't find my question",
     a: "Check every page of the question is uploaded — including a later page that only carries part (b) or (c). Pages must be in the paper's order, and the question number you typed must match the printed label exactly (e.g. 23, not 23a)." },
@@ -1307,7 +1175,6 @@ const _612d25 = (fullName) => {
   return parts[0] + " " + parts[parts.length - 1][0].toUpperCase();
 };
 
-// ─── SVG CONSTANTS ────────────────────────────────────────────────────────────
 const FONT_SIZE = 17;
 const CW = 10.2;
 const LH = 38;
@@ -1316,21 +1183,18 @@ const PT = 58;
 const CPL = 50;
 
 
-// ─── SVG ANNOTATION ENGINE ────────────────────────────────────────────────────
 function _eeaee5(text, cplOverride) {
   const CPL_USE = cplOverride || CPL;
   if (!text) return [];
   const lines = [];
-  const words = text.split(/(\s+)/); // alternating words and spaces
+  const words = text.split(/(\s+)/);
   let lineText = "";
   let lineStart = 0;
   let charPos = 0;
   words.forEach(token => {
     if (!token) { charPos += token.length; return; }
     if (/^\s+$/.test(token)) {
-      // space token
       if (lineText.length + token.length > CPL) {
-        // flush line, skip the whitespace
         if (lineText) lines.push({ text: lineText, start: lineStart });
         lineStart = charPos + token.length;
         lineText = "";
@@ -1338,7 +1202,6 @@ function _eeaee5(text, cplOverride) {
         lineText += token;
       }
     } else {
-      // word token
       if (lineText.length + token.length > CPL_USE && lineText.trim()) {
         lines.push({ text: lineText, start: lineStart });
         lineStart = charPos;
@@ -1360,7 +1223,6 @@ function _85c320(idx, lines, yOff = 0) {
     const end = lines[i].start + lines[i].text.length;
     if (idx < end || i === lines.length - 1) {
       const col = Math.max(0, idx - lines[i].start);
-      // Round to nearest 0.5px to prevent sub-pixel drift on long lines
       return { x: PL + Math.round(col * CW * 2) / 2, y: PT + yOff + i * LH, li: i };
     }
   }
@@ -1368,67 +1230,52 @@ function _85c320(idx, lines, yOff = 0) {
 }
 
 function _e701da({ text, directives, syllabusKeywords, constraints, planningArrows, mode,
-                              // legacy fallback props
                               directive, syllabusMatch }) {
   if (!text) return null;
 
-  // ── normalise to new schema, fall back to old single-object props ──
   const dirs = directives?.length ? directives
     : directive ? [directive] : [];
   const kwds = syllabusKeywords?.length ? syllabusKeywords
     : syllabusMatch ? [{ ...syllabusMatch, word: syllabusMatch.topicTitle }] : [];
 
-  // Responsive CPL — fewer chars per line on narrow mobile screens
   const isMobile = typeof window !== "undefined" && window.innerWidth < 500;
   const effectiveCPL = isMobile ? 28 : CPL;
   const lines = _eeaee5(text, effectiveCPL);
   const nLines = Math.max(lines.length, 1);
   const W = PL + effectiveCPL * CW + PL;
-  // PLAN_EXTRA: internal coordinate space above text; viewBox crops tight after pill layout
   const PLAN_EXTRA = mode === "plan" ? 280 : 0;
   const H = PT + PLAN_EXTRA + nLines * LH + 30;
 
   const shapes = [];
-  // ── CUBE priority C > U > B: each character region gets ONE decoration ──
   const cSpans = [], uSpans = [];
   const overlapsAny = (st, en, spans) => spans.some(sp => st < sp.e && sp.s < en);
 
-  // ── helper: find exact char position of a word near a given index ──────────
-  // Searches ±25 chars around hintIdx to find where `word` actually appears.
-  // Prefer forward (AI often points just before the word); fall back to backward.
   const findExact = (word, hintIdx) => {
     if (!word || hintIdx == null) return hintIdx;
     const wl = word.toLowerCase();
     const ql = text.toLowerCase();
-    // Forward pass first (most common: AI points to word before)
     for (let d = 0; d <= 40; d++) {
       const i = hintIdx + d;
       if (ql.slice(i, i + wl.length) === wl) return i;
     }
-    // Backward pass (less common: AI overshoots)
     for (let d = 1; d <= 20; d++) {
       const i = hintIdx - d;
       if (i >= 0 && ql.slice(i, i + wl.length) === wl) return i;
     }
-    // Full scan fallback — if hint is badly wrong, find first occurrence
     const fullIdx = ql.indexOf(wl);
     if (fullIdx >= 0) return fullIdx;
-    return hintIdx; // fallback: trust AI
+    return hintIdx;
   };
 
-  // ── C: red ovals — one per directive verb ────────────────────────────────
-  // s.y from _85c320 = SVG text baseline (y attr of <text> element)
-  // Cap-height midpoint ≈ baseline - FONT_SIZE*0.36 ≈ baseline - 6px
-  // ry should span from descender to ascender: ~FONT_SIZE*0.75
   dirs.forEach((dv, di) => {
     if (dv.startIndex == null || !dv.word) return;
     const exactStart = findExact(dv.word, dv.startIndex);
-    cSpans.push({ s: exactStart, e: exactStart + dv.word.length }); // claim directive chars (C)
+    cSpans.push({ s: exactStart, e: exactStart + dv.word.length });
     const s = _85c320(exactStart, lines, PLAN_EXTRA);
     const wPx = dv.word.length * CW;
     const rx = wPx/2 + 10;
-    const ry = FONT_SIZE * 0.80;   // compact — spans the letter body
-    const cy = s.y - FONT_SIZE * 0.36;  // centred on cap-height midpoint
+    const ry = FONT_SIZE * 0.80;
+    const cy = s.y - FONT_SIZE * 0.36;
     const cx = Math.max(s.x + wPx/2, PL - 8 + rx);
     shapes.push(
       <ellipse key={`circle${di}`}
@@ -1437,62 +1284,51 @@ function _e701da({ text, directives, syllabusKeywords, constraints, planningArro
     );
   });
 
-  // ── U: blue underlines — one per syllabus keyword ────────────────────────
-  // s.y = baseline; underline sits just below baseline (+3px)
   kwds.forEach((kw, ki) => {
     if (kw.startIndex == null) return;
     const wordStr = kw.word || kw.topicTitle || "";
     const exactStart = findExact(wordStr, kw.startIndex);
     const exactEnd = exactStart + wordStr.length;
-    if (overlapsAny(exactStart, exactEnd, cSpans)) return; // C > U: directive is not underlined
-    uSpans.push({ s: exactStart, e: exactEnd });           // claim keyword chars (U)
+    if (overlapsAny(exactStart, exactEnd, cSpans)) return;
+    uSpans.push({ s: exactStart, e: exactEnd });
     const s = _85c320(exactStart, lines, PLAN_EXTRA);
-    // Use exactEnd-1 so the end coord always resolves to the last char's line,
-    // not the start of the next line (which caused a phantom empty segment).
     const eRaw = _85c320(Math.max(exactStart, exactEnd - 1), lines, PLAN_EXTRA);
     const e = { ...eRaw, x: eRaw.x + CW };
     for (let l = s.li; l <= e.li && l < lines.length; l++) {
       const x1 = l === s.li ? s.x : PL;
       const rawX2 = l === e.li ? e.x : PL + lines[l].text.trimEnd().length * CW;
-      const x2 = rawX2 - 4;  // slight trim to avoid bleeding into next word
-      const yBase = PT + PLAN_EXTRA + l * LH;  // baseline for this line
-      const y = yBase + 4;   // just below baseline
+      const x2 = rawX2 - 4;
+      const yBase = PT + PLAN_EXTRA + l * LH;
+      const y = yBase + 4;
       shapes.push(<line key={`u${ki}_${l}`} x1={x1} y1={y} x2={x2} y2={y} stroke="#1a6db5" strokeWidth="3" strokeLinecap="round"/>);
     }
   });
 
-  // ── B: green boxes — constraints ─────────────────────────────────────────
-  // s.y = baseline; box spans from ascender top to descender bottom
   const SKIP_WORDS = new Set(["to","on","the","a","an","of","in","at","by","for","it","is"]);
-  // Build set of keyword text (lowercase) so we never box words already underlined
   const kwdTexts = new Set((syllabusKeywords||[]).map(k=>(k.word||"").trim().toLowerCase()));
   const dirTexts = new Set((directives||[]).map(d=>(d.word||"").trim().toLowerCase()));
   (constraints || []).forEach((ct, ci) => {
     if (ct.startIndex == null) return;
     const trimmed = (ct.text||"").trim();
     const tl = trimmed.toLowerCase();
-    // Skip if this word is already a directive (circled) or syllabus keyword (underlined)
     if (SKIP_WORDS.has(tl) || kwdTexts.has(tl) || dirTexts.has(tl)) return;
     const exactStart = findExact(trimmed, ct.startIndex);
     const exactEnd   = exactStart + trimmed.length;
-    if (overlapsAny(exactStart, exactEnd, cSpans) || overlapsAny(exactStart, exactEnd, uSpans)) return; // C/U > B: don't box circled or underlined text
+    if (overlapsAny(exactStart, exactEnd, cSpans) || overlapsAny(exactStart, exactEnd, uSpans)) return;
     const s = _85c320(exactStart, lines, PLAN_EXTRA);
-    // Use exactEnd-1 so the end coord always resolves to the last char's line,
-    // not the start of the next line (which caused a phantom empty box).
     const eRaw = _85c320(Math.max(exactStart, exactEnd - 1), lines, PLAN_EXTRA);
     const e = { ...eRaw, x: eRaw.x + CW };
-    const drawEnd = e.li;  // use actual end line — allows multi-word constraints to span lines
+    const drawEnd = e.li;
     for (let l = s.li; l <= drawEnd && l < lines.length; l++) {
       const x1 = (l === s.li ? s.x : PL) - 6;
       const x2 = (l === drawEnd ? e.x : PL + lines[l].text.trimEnd().length * CW) + 6;
       const yBase = PT + PLAN_EXTRA + l * LH;
-      const boxTop = yBase - FONT_SIZE * 0.85;  // top of ascenders
-      const boxH   = FONT_SIZE * 1.15;           // ascender to descender, stops above underline
+      const boxTop = yBase - FONT_SIZE * 0.85;
+      const boxH   = FONT_SIZE * 1.15;
       shapes.push(<rect key={`b${ci}_${l}`} x={x1} y={boxTop} width={Math.max(x2-x1, 12)} height={boxH} rx="4" fill="rgba(46,125,50,0.07)" stroke="#2e7d32" strokeWidth="2"/>);
     }
   });
 
-  // ── E: Planning notes (plan mode only) ──────────────────────────────────────
   const notes = [];
   let allPills = [];
 
@@ -1512,9 +1348,6 @@ function _e701da({ text, directives, syllabusKeywords, constraints, planningArro
       return [label.slice(0,split).trim(), label.slice(split).trim()].filter(Boolean);
     };
 
-    // Split pills into above (even-index) and below (odd-index) groups
-    // ALL above pills float above line 0; ALL below pills float below the last line
-    // Each pill is centred horizontally on its target word with a straight vertical arrow
 
     const rawPills = planningArrows
       .filter(a => a.targetStartIndex != null && a.label)
@@ -1524,7 +1357,6 @@ function _e701da({ text, directives, syllabusKeywords, constraints, planningArro
         const ls  = splitLabel(a.label);
         const bw  = Math.max(Math.max(...ls.map(l=>l.length)) * CH + PAD_X*2, 52);
         const bh  = ls.length * LH_N + PAD_Y * 2;
-        // Arrow tip: centre of the target word
         const tx  = pos.x + (a.targetWord ? a.targetWord.length * CW / 2 : 6);
         const goBelow = gi % 2 === 1;
         return { ls, bw, bh, tx, bx: tx - bw/2, by:0, row:0, tLine:pos.li, goBelow, stemFromY:0, stemToY:0 };
@@ -1533,29 +1365,22 @@ function _e701da({ text, directives, syllabusKeywords, constraints, planningArro
     const abovePills = rawPills.filter(p => !p.goBelow).sort((a,b) => a.tx - b.tx);
     const belowPills = rawPills.filter(p =>  p.goBelow).sort((a,b) => a.tx - b.tx);
 
-    // Resolve horizontal overlaps within each group by nudging right
     const resolveOverlaps = (pills) => {
       for (let i = 1; i < pills.length; i++) {
         const prev = pills[i-1], cur = pills[i];
         const minX = prev.bx + prev.bw + BOX_GAP;
         if (cur.bx < minX) cur.bx = Math.min(minX, W - cur.bw - 2);
       }
-      // Clamp left edge
       pills.forEach(p => { p.bx = Math.max(PL, Math.min(p.bx, W - p.bw - 2)); });
     };
     resolveOverlaps(abovePills);
     resolveOverlaps(belowPills);
 
-    // Y positions
-    // Above: two tiers — row 0 closest to text, row 1 further up
-    // Assign tiers by detecting horizontal overlap between sorted pills
     const ROW_H    = Math.max(...rawPills.map(p=>p.bh), 26) + ROW_GAP + 4;
     const textTopY = PT + PLAN_EXTRA - FONT_SIZE * 0.9 - 6;
     const textBotY = PT + PLAN_EXTRA + nLines * LH + 4;
     const STEM_GAP = 10;
 
-    // Assign above pills to row 0 or row 1 to avoid overlap
-    // Sort by x, greedily assign to row 0; if it overlaps last row-0 pill, put in row 1
     const row0Right = { 0: PL - BOX_GAP, 1: PL - BOX_GAP };
     abovePills.forEach(p => {
       if (p.bx >= row0Right[0] + BOX_GAP) {
@@ -1563,13 +1388,11 @@ function _e701da({ text, directives, syllabusKeywords, constraints, planningArro
       } else if (p.bx >= row0Right[1] + BOX_GAP) {
         p.row = 1; row0Right[1] = p.bx + p.bw;
       } else {
-        // both rows occupied at this x — pick whichever has more space
         p.row = row0Right[0] <= row0Right[1] ? 0 : 1;
         row0Right[p.row] = p.bx + p.bw;
       }
     });
 
-    // row 0 = closest to text (lower y), row 1 = further up (higher y)
     abovePills.forEach(p => {
       p.by        = textTopY - STEM_GAP - p.bh - p.row * ROW_H;
       p.stemFromY = p.by + p.bh;
@@ -1578,24 +1401,22 @@ function _e701da({ text, directives, syllabusKeywords, constraints, planningArro
 
     belowPills.forEach(p => {
       p.by        = textBotY + STEM_GAP;
-      p.stemFromY = p.by;                 // top of pill
-      p.stemToY   = PT + PLAN_EXTRA + p.tLine * LH + LH * 0.2; // bottom of target word line
+      p.stemFromY = p.by;
+      p.stemToY   = PT + PLAN_EXTRA + p.tLine * LH + LH * 0.2;
     });
 
     allPills = [...abovePills, ...belowPills];
 
-    // Render
     allPills.forEach((p, i) => {
-      const cx   = p.bx + p.bw / 2;  // centre of pill (may differ from tx after nudging)
-      const arrowUp = !p.goBelow;     // arrow points toward text
+      const cx   = p.bx + p.bw / 2;
+      const arrowUp = !p.goBelow;
       const tipY  = p.stemToY;
       const lineY = p.stemFromY;
       const polyPts = arrowUp
-        ? `${p.tx-5},${tipY-8} ${p.tx+5},${tipY-8} ${p.tx},${tipY}`   // ↓ into text
-        : `${p.tx-5},${tipY+8} ${p.tx+5},${tipY+8} ${p.tx},${tipY}`;  // ↑ into text
+        ? `${p.tx-5},${tipY-8} ${p.tx+5},${tipY-8} ${p.tx},${tipY}`
+        : `${p.tx-5},${tipY+8} ${p.tx+5},${tipY+8} ${p.tx},${tipY}`;
       notes.push(
         <g key={`n${i}`}>
-          {/* Diagonal line from pill centre to arrowhead */}
           <line x1={cx} y1={arrowUp ? lineY : lineY}
                 x2={p.tx} y2={arrowUp ? tipY-8 : tipY+8}
             stroke="#c9a84c" strokeWidth="1.5" strokeDasharray="4,3"/>
@@ -1610,7 +1431,6 @@ function _e701da({ text, directives, syllabusKeywords, constraints, planningArro
     });
   }
 
-  // ViewBox: above pills sit above line 0, below pills sit below last line
   const _textTop = PT + PLAN_EXTRA - FONT_SIZE;
   const _minY    = allPills.length ? Math.min(_textTop, ...allPills.map(p=>p.by)) : _textTop;
   const _maxY    = allPills.length
@@ -1639,27 +1459,19 @@ function _e701da({ text, directives, syllabusKeywords, constraints, planningArro
   );
 }
 
-// ─── FORMATTED RESPONSE with bold connectives + italic noun groups ────────────
-// Also detects runs of 3+ spaces left by AI for illegible words → converts to [?]
 function _6ec938(text) {
   if (!text) return text;
-  // Replace 3+ consecutive spaces with [?] — AI commonly leaves gaps for illegible words
   return text.replace(/ {3,}/g, ' [?] ');
 }
 
-// Post-process formattedResponse: if AI forgot _italic_ markers for noun groups,
-// wrap them based on detectedNounGroups list. Also ensure [?] from studentText carries through.
 function _9eca9d(formatted, studentText, nounGroups, connectives) {
-  // Pick best source
   const hasMarkup = t => t && (t.includes('**') || t.includes('_') || t.includes('[?]'));
   let text = hasMarkup(formatted) ? formatted
            : hasMarkup(studentText) ? studentText
            : formatted || studentText || '';
-  // Normalise illegible gaps — 3+ spaces → [?]
   text = _6ec938(text);
 
-  // eestask-v1.0 (EES only): un-bold **…** spans that contain no listed connective
-  if (isSciTaskSubject((typeof config !== "undefined" && config && config.subjectCode) || "")) {   // connbold-v1.0: EES + BIO/CHEM/PHYS
+  if (isSciTaskSubject((typeof config !== "undefined" && config && config.subjectCode) || "")) {
     const listed = [ ...(connectives?.preferred || []), ...(connectives?.accepted || []), ...(connectives?.contrast || []) ]
       .map(x => String(x || "").toLowerCase().trim()).filter(Boolean);
     if (listed.length) {
@@ -1674,20 +1486,16 @@ function _9eca9d(formatted, studentText, nounGroups, connectives) {
     }
   }
 
-  // Always inject bold connectives client-side if not already present
   const allConnectives = [
     ...(connectives?.preferred || ["so","because","but"]),
     ...(connectives?.accepted  || ["therefore","thus","hence","however","although","consequently","as a result","which means","resulting in","leading to","due to","since","yet"])
   ];
   allConnectives.forEach(conn => {
     const escaped = conn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // Only wrap if not already bolded
     text = text.replace(new RegExp(`(?<!\\*)(\\b${escaped}\\b)(?!\\*)`, 'gi'), '**$1**');
   });
 
-  // Inject italic noun groups if missing
   if (nounGroups && nounGroups.length > 0 && !text.includes('_')) {
-    // Sort longest first to avoid partial matches
     const sorted = [...nounGroups].sort((a,b) => b.length - a.length);
     sorted.forEach(ng => {
       if (!ng || ng.length < 2) return;
@@ -1708,10 +1516,8 @@ function _35d126({ text }) {
     if (m[0] === '[?]') {
       parts.push(<span key={m.index} style={{background:"#ff6d00",color:"white",borderRadius:"4px",padding:"1px 6px",fontWeight:900,fontFamily:"sans-serif",fontSize:"11px",margin:"0 2px",verticalAlign:"middle"}}>?</span>);
     } else if (m[1]) {
-      // Bold connective — purple highlight, visible on cream paper
       parts.push(<strong key={m.index} style={{color:"#d580ff",background:"rgba(180,80,255,0.18)",padding:"0 3px",borderRadius:"3px",fontFamily:"sans-serif"}}>{m[1]}</strong>);
     } else {
-      // Italic noun group — dark teal, dotted underline, clearly visible on cream
       parts.push(<em key={m.index} style={{color:"#64b5f6",textDecoration:"underline",textDecorationStyle:"dotted",textDecorationColor:"#64b5f6",fontStyle:"italic"}}>{m[2]}</em>);
     }
     last = m.index + m[0].length;
@@ -1720,8 +1526,6 @@ function _35d126({ text }) {
   return <>{parts}</>;
 }
 
-// ─── SUB-COMPONENTS ───────────────────────────────────────────────────────────
-// ─── SUB-COMPONENTS ──────────────────────────────────────────────────────────
 const Badge = ({children,bg,color}) => <span style={{background:bg,color:color||"white",borderRadius:"6px",padding:"2px 10px",fontSize:"12px",fontWeight:800,letterSpacing:"1px",fontFamily:"sans-serif"}}>{children}</span>;
 const Card = ({children,bg,border,style={}}) => <div style={{background:bg||"rgba(255,255,255,0.04)",border:`1px solid ${border||"rgba(255,255,255,0.1)"}`,borderRadius:"14px",padding:"18px 20px",marginBottom:"14px",...style}}>{children}</div>;
 const SectionTitle = ({children,color}) => <div style={{fontSize:"11px",color:color||"#c9a84c",letterSpacing:"1.5px",fontWeight:800,marginBottom:"10px",fontFamily:"sans-serif"}}>{children}</div>;
@@ -1737,10 +1541,7 @@ const ScoreDot = ({score,max=5}) => {
 
 const Tick = ({ok}) => <span style={{fontSize:"16px"}}>{ok?"✅":"❌"}</span>;
 
-// ─── STEP INDICATOR ──────────────────────────────────────────────────────────
 
-// ─── MOBILE HELPERS ──────────────────────────────────────────────────────────
-// build 2026-07-07 · proceduralTrack-v1.7
 function _7e41ab() {
   const calc = () => typeof window !== "undefined" &&
     (window.CUBE_IS_MOBILE ? window.CUBE_IS_MOBILE() : window.innerWidth <= 640);
@@ -1753,7 +1554,6 @@ function _7e41ab() {
   return mob;
 }
 
-// Wraps children in a tap-to-expand accordion when `when` is true; renders children unchanged otherwise.
 function _2f96cd({when, label, children, defaultOpen=false}) {
   const [open, setOpen] = useState(defaultOpen);
   if (!when) return children;
@@ -1765,7 +1565,6 @@ function _2f96cd({when, label, children, defaultOpen=false}) {
   </div>;
 }
 
-// Compact ◀ STEP ▶ pager for mobile — replaces the 7-circle step indicator.
 function _9a03be({activeTab, onTabChange, unlocked}) {
   const order = ["cube","plan","script","rubric","feedback","rank"];
   const meta = {
@@ -1790,8 +1589,6 @@ function _9a03be({activeTab, onTabChange, unlocked}) {
   </div>;
 }
 
-// Stacked mobile rubric row — criterion + score always visible, evidence & comment behind a tap.
-// procedural track: 4 method dims mirror the literacy rubric — arithmetic never scored
 const _9d41ce = [
   { key:"formulaSelection", label:"Formula / Relationship Chosen" },
   { key:"substitution",     label:"Correct Substitution" },
@@ -1800,7 +1597,6 @@ const _9d41ce = [
 ];
 const _37f8a2 = (r) => !!(r && r.scoringTrack === "procedural" && r.procedural);
 
-// investigation-v1.0 - EXPERIMENTAL-DESIGN TRACK (science "design a procedure/investigation" questions)
 const INV_DIMS = [
   { key:"ivManipulation",      label:"Independent Variable Changed" },
   { key:"dvMeasurement",       label:"Dependent Variable Measured" },
@@ -1826,7 +1622,7 @@ function _4c78ef({label, data, applicable=true, dimMax=5, xpScale=null}) {
   const [open, setOpen] = useState(false);
   const rawScore = data?.score||0;
   const score = Math.min(rawScore, dimMax);
-  const xpShown = eesRowXP(score, xpScale);   // eestask-v1.0: lowered XP when the EES gate caps; else = score
+  const xpShown = eesRowXP(score, xpScale);
   if (!applicable) return <div style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:"10px",padding:"10px 14px",marginBottom:"8px",fontFamily:"sans-serif",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
     <span style={{color:"#8899aa",fontSize:"13px"}}>{label}</span>
     <span style={{color:"#555",fontSize:"12px",fontStyle:"italic"}}>N/A</span>
@@ -1884,7 +1680,6 @@ function _f3a294({current, activeTab, onTabChange}) {
   </div>;
 }
 
-// ─── PAPER CARD ──────────────────────────────────────────────────────────────
 function _e3ea66({children, subtitle}) {
   return <div style={{background:"#fffef5",borderRadius:"16px",padding:"20px 24px",boxShadow:"0 4px 24px rgba(0,0,0,0.4)",border:"1px solid #e8e0c8",position:"relative",overflow:"hidden",marginBottom:"16px"}}>
     <div style={{position:"absolute",inset:0,pointerEvents:"none"}}>
@@ -1896,12 +1691,10 @@ function _e3ea66({children, subtitle}) {
   </div>;
 }
 
-// ─── RUBRIC ROW ──────────────────────────────────────────────────────────────
 function _b6a519({label, data, applicable=true, dimMax=5, xpScale=null}) {
-  // Cap raw Sonnet score at dimMax (scales with question marks value)
   const rawScore = data?.score||0;
   const score    = Math.min(rawScore, dimMax);
-  const xpEarned = !applicable ? null : eesRowXP(score, xpScale);   // eestask-v1.0: = score unless the EES gate capped
+  const xpEarned = !applicable ? null : eesRowXP(score, xpScale);
   if (!applicable) return <tr>
     <td style={{padding:"10px 14px",color:"#c8d8e8",fontSize:"13px",fontFamily:"sans-serif"}}>{label}</td>
     <td style={{padding:"10px 14px",textAlign:"center"}}><span style={{color:"#555",fontSize:"12px",fontStyle:"italic"}}>N/A</span></td>
@@ -1922,9 +1715,6 @@ function _b6a519({label, data, applicable=true, dimMax=5, xpScale=null}) {
   </tr>;
 }
 
-// ─── PRINT REPORT ─────────────────────────────────────────────────────────────
-// Renders into a hidden #print-report div. @media print hides everything else.
-// Downloaded as a self-contained HTML file via triggerPrint (works inside Google Sites iframes).
 
 function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
                        dirs, kwds, c, a, score, maxScore, dimMaxR,
@@ -1936,18 +1726,15 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
   const gold = "#c9a84c";
   const marksKnown = c.marks !== null && c.marks !== undefined;
   const band = marksKnown ? null : _2c7e13(score, maxScore);
-  // covgate-v1.0: gate once — every mark below uses awardedFinal
   const rawAwarded = marksKnown
     ? Math.min(Math.round((Math.min(score,maxScore)/maxScore)*c.marks), c.marks)
     : null;
   const covGate = vaCoverageGate(String(subjectCode||"").toUpperCase()==="VISART", a, c.marks, rawAwarded);
   const invGate = investigationGate(isInvestigationResult(a), a, c.marks, rawAwarded);
   const dirGate = directiveCoverageGate(a, c.marks, rawAwarded, config);
-  // mhist-argstructure-v1.0: applied last so it can only ever hold the mark down.
   const argGate = mhistStructureGate(String(subjectCode||"").toUpperCase()==="MHIST", a, c.marks, rawAwarded);
-  // eestask-v1.0: EES answer-the-question gate (null for every other subject).
   const eesGate = eesTaskGate(isSciTaskSubject(subjectCode), a, c.marks, rawAwarded, sciGateOpts(subjectCode));
-  const sciFb = (!eesGate && isSciLenient(subjectCode)) ? eesTaskGate(true, a, c.marks, rawAwarded, { lenient: true, feedback: true }) : null;   // scitask-v1.1: display only
+  const sciFb = (!eesGate && isSciLenient(subjectCode)) ? eesTaskGate(true, a, c.marks, rawAwarded, { lenient: true, feedback: true }) : null;
   const awardedFinal = finalMarkFromGates({ cov:covGate, inv:invGate, dir:dirGate, arg:argGate, ees:eesGate }, rawAwarded);
   const displayedMark = marksKnown
     ? `${awardedFinal} / ${c.marks} marks`
@@ -1969,7 +1756,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
         { label:"Logical Flow & Cohesion", data:a.rubric?.logicalFlow,     applicable:true              },
       ];
 
-  // ── Response text renderer (print-safe — no React spans with dark bg) ──
   function PrintResponse({ text }) {
     if (!text) return null;
     const cleaned = _6ec938(text);
@@ -1991,20 +1777,17 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
     return <>{parts}</>;
   }
 
-  // ── Score circle colour ──
   const scoreCol = (s, max) => {
     const p = max > 0 ? s/max : 0;
     return p >= 0.8 ? "#4caf50" : p >= 0.5 ? "#ff9800" : "#f44336";
   };
 
-  // ── Formatted response for print ──
   const responseText = _9eca9d(
     a.formattedResponse, a.studentResponseText, a.detectedNounGroups, connectives
   );
 
   return (
     <div>
-      {/* ── HEADER ── */}
       <div className="pr-header">
         <div className="pr-header-left">
           <div className="pr-cube-badge">CUBE</div>
@@ -2019,9 +1802,8 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
         </div>
       </div>
 
-      {/* ── RESULTS BANNER ── */}
       {(()=>{
-        const awardedMark = awardedFinal; // covgate-v1.0: single source of truth
+        const awardedMark = awardedFinal;
         const totalXP = (cubeXP||0) + (annoXP||0) + (writeXP||0);
         const pct = marksKnown && c.marks > 0 ? Math.round((awardedMark/c.marks)*100) : null;
         return (
@@ -2086,7 +1868,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
         );
       })()}
 
-      {/* covgate-v1.0: shown only when the gate lowered the mark */}
       {covGate && (
         <div className="pr-no-break" style={{margin:"-8px 0 18px 0",background:"#fff7ed",border:"2px solid #b45309",borderLeft:"6px solid #b45309",borderRadius:"10px",padding:"12px 18px",fontFamily:"sans-serif"}}>
           <div style={{fontSize:"11px",fontWeight:800,letterSpacing:"1.2px",color:"#b45309",textTransform:"uppercase",marginBottom:"5px"}}>Why this mark is capped</div>
@@ -2095,10 +1876,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
           </div>
         </div>
       )}
-      {/* directivecoverage-v1.0: per-directive coverage for multi-directive report questions.
-           Renders whenever the Worker returned directiveCoverage rows, regardless of the
-           primary directive (a describe-primary question still shows justify/recommend here).
-           ADVISORY: when the gate would cap but HARD_CAP is off, it says so without moving the mark. */}
       {dirGate && (
         <div className="pr-no-break" style={{margin:"-8px 0 18px 0",background: dirGate.wouldCap ? "#fff7ed" : "#f0f7f0",border:"2px solid "+(dirGate.wouldCap?"#b45309":"#3a7d34"),borderLeft:"6px solid "+(dirGate.wouldCap?"#b45309":"#3a7d34"),borderRadius:"10px",padding:"12px 18px",fontFamily:"sans-serif"}}>
           <div style={{fontSize:"11px",fontWeight:800,letterSpacing:"1.2px",color: dirGate.wouldCap?"#b45309":"#2f6b2a",textTransform:"uppercase",marginBottom:"6px"}}>Directive coverage — did the response do every task?</div>
@@ -2146,16 +1923,13 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
         </div>
       )}
 
-      {/* eestask-v1.0: EES answer-the-question cap — shown ONLY when the gate lowered the mark. */}
       <EesTaskPanel gate={eesGate || sciFb} marks={c.marks} print={true}/>
 
-      {/* ── THE QUESTION ── */}
       <div className="pr-question-block pr-no-break">
         <div className="pr-section-label">The Question</div>
         {c.questionText && <div className="pr-question-text" style={{marginTop:"6px"}}>{c.questionText}</div>}
       </div>
 
-      {/* ── SECTION 1: CUBE THE QUESTION ── */}
       <div className="pr-question-block pr-no-break">
         <div className="pr-section-label">CUBE the Question</div>
         <div style={{fontFamily:"sans-serif",fontSize:"12px",color:"#555",marginBottom:"10px",lineHeight:"1.5"}}>
@@ -2180,7 +1954,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
               return parts.length > 1 ? <>{parts}</> : <span>{sylText}</span>;
             } catch { return <span>{sylText}</span>; }
           }
-          // Group keywords sharing the same dot-point sentence + module into ONE row.
           const groups = []; const byKey = new Map();
           kwds.forEach(kw => {
             const sylText = kw.syllabusText || kw.nesa_descriptor || "";
@@ -2220,7 +1993,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
           );
         })()}
 
-        {/* ── Directive definition + framework pills ── */}
         {dirs.length > 0 && (
           <div style={{marginTop:"14px",borderTop:"1px solid #e8e0c8",paddingTop:"12px"}}>
             <div style={{fontFamily:"sans-serif",fontSize:"10px",fontWeight:800,letterSpacing:"1.5px",color:"#c0392b",marginBottom:"8px",textTransform:"uppercase"}}>What does this directive mean?</div>
@@ -2243,7 +2015,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
           </div>
         )}
 
-        {/* ── Constraints ── */}
         {c.constraints?.length > 0 && (
           <div style={{marginTop:"12px",borderTop:"1px solid #e8e0c8",paddingTop:"12px"}}>
             <div style={{fontFamily:"sans-serif",fontSize:"10px",fontWeight:800,letterSpacing:"1.5px",color:"#2e7d32",marginBottom:"8px",textTransform:"uppercase"}}>Constraints &amp; Scope Words</div>
@@ -2259,7 +2030,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
         )}
       </div>
 
-      {/* ── SECTION 2: ANNOTATED CUBE with planning arrows ── */}
       <div className="pr-cube-section pr-no-break">
         <div className="pr-section-label">Annotating the Question</div>
         <div style={{fontFamily:"sans-serif",fontSize:"12px",color:"#555",marginBottom:"10px",lineHeight:"1.6"}}>
@@ -2275,7 +2045,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
         />
       </div>
 
-      {/* ── SECTION 2b: ANNOTATION IDEAS ── */}
       {(()=>{
         const annoItems = (stage2Results?.annotationCheck||[]).filter(a=>a&&a.idea&&a.idea.trim()).slice(0,6);
         if (!annoItems.length) return null;
@@ -2332,7 +2101,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
         );
       })()}
 
-      {/* ── SECTION 3: STUDENT RESPONSE ── */}
       <div className="pr-no-break" style={{margin:"0 28px 20px"}}>
         <div className="pr-section-label">Your Written Response</div>
         <div style={{fontSize:"11px",fontFamily:"sans-serif",color:"#666",marginBottom:"8px",lineHeight:"1.6"}}>
@@ -2345,7 +2113,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
         </div>
       </div>
 
-      {/* ── SECTION 4: LITERACY / METHOD SCORES ── */}
       <div className="pr-literacy-section pr-page-break pr-no-break">
         <div className="pr-section-label">{isProcPr ? "Method Marks" : "Literacy Marks"}</div>
         <div style={{fontFamily:"sans-serif",fontSize:"12px",color:"#555",marginBottom:"10px",lineHeight:"1.6"}}>
@@ -2398,10 +2165,8 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
 
       </div>
 
-      {/* ── SECTION 5: MEDALS + MISSION(S) — count driven by marks lost (build 2026-07-05) ── */}
       {(()=>{
         const marksKnownPr = c.marks !== null && c.marks !== undefined && c.marks !== "";
-        // covgate-v1.0: lost marks measured from the gated mark
         const awdMarkPr   = marksKnownPr ? awardedFinal : null;
         const marksLostPr = marksKnownPr ? (c.marks - awdMarkPr) : null;
         const planPr      = getFeedbackPlan(marksLostPr);
@@ -2415,7 +2180,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
           <div className="pr-medals-section pr-no-break">
             <div className="pr-section-label">Feedback</div>
 
-            {/* ── What You Did Well ── */}
             {medalsPr.length>0 && (
               <div style={{marginBottom:"16px"}}>
                 <div style={{fontFamily:"sans-serif",fontSize:"11px",fontWeight:800,letterSpacing:"1.5px",color:"#b8860b",textTransform:"uppercase",marginBottom:"10px",borderBottom:"1.5px solid #f0c040",paddingBottom:"4px"}}>
@@ -2432,7 +2196,6 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
               </div>
             )}
 
-            {/* ── Your Next Step(s) ── */}
             {missionsPr.length>0 && (
               <div style={{background:"#fff8f0",border:"2px solid #e65100",borderLeft:"5px solid #e65100",borderRadius:"8px",padding:"14px 16px"}}>
                 <div style={{fontFamily:"sans-serif",fontSize:"11px",fontWeight:800,letterSpacing:"1.5px",color:"#e65100",textTransform:"uppercase",marginBottom:"10px"}}>
@@ -2464,11 +2227,9 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
         );
       })()}
 
-      {/* ── SECTION 6: VISUAL ARTS — INTERPRETIVE CHECK + EXAMINER SUMMARY (VA only) ── */}
       {a.specialCheck?.type === "visualarts" && a.specialCheck?.visualArtsCheck && (()=>{
         const v = a.specialCheck.visualArtsCheck;
         const cov = a.specialCheck.coverageCheck || [];
-        // covgate-v1.0 pairing: null = N/A (worker v3.7), never a red ✗
         const yn = (b) => (b === null || b === undefined)
           ? <span style={{fontWeight:800,color:"#9e9e9e"}}>N/A</span>
           : <span style={{fontWeight:800,color: b ? "#2e7d32" : "#c62828"}}>{b ? "✓" : "✗"}</span>;
@@ -2527,30 +2288,26 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
         );
       })()}
 
-      {/* ── FOOTER ── */}
       <div className="pr-footer">
         <span>CUBE HSC Marking Coach · {subjectCode} · AI-assisted feedback — not official NESA marking</span>
-        <span>St Ives High School · {dateStr}</span>
+        <span>{dateStr}</span>
       </div>
     </div>
   );
 }
 
-// ─── MAIN APP ─────────────────────────────────────────────────────────────────
 function _ac863f() {
   const mobileView = _7e41ab();
   const [studentName, setStudentName] = useState(() => {
     try { return localStorage.getItem("cube_student_name") || ""; } catch { return ""; }
   });
 
-  // Save name to localStorage whenever it changes
   useEffect(() => {
     try {
       if (studentName.trim()) localStorage.setItem("cube_student_name", studentName.trim());
     } catch {}
   }, [studentName]);
-  const [phase, setPhase] = useState(0); // 0=upload, 2=results
-  // ── GAMIFICATION STATE ──
+  const [phase, setPhase] = useState(0);
   const [streak, setStreak] = useState(() => {
     try {
       const d = JSON.parse(localStorage.getItem("cube_streak") || "{}");
@@ -2559,7 +2316,6 @@ function _ac863f() {
       if (last === today) return d.count || 0;
       if (!last) return 0;
       const daysSince = Math.floor((new Date(today) - new Date(last)) / 86400000);
-      // Decay: 1 day missed = half, 2 days = quarter, 3+ = zero
       const raw = d.count || 0;
       if (daysSince === 1) return Math.floor(raw / 2);
       if (daysSince === 2) return Math.floor(raw / 4);
@@ -2567,29 +2323,27 @@ function _ac863f() {
     } catch { return 0; }
   });
   const [sessionXP, setSessionXP] = useState(0);
-  const [cubeXP,    setCubeXP]    = useState(null);  // null = not yet assessed
+  const [cubeXP,    setCubeXP]    = useState(null);
   const [annoXP,    setAnnoXP]    = useState(null);
   const [writeXP,   setWriteXP]   = useState(null);
   const [stage1Done, setStage1Done] = useState(false);
   const [stage2Loading, setStage2Loading] = useState(false);
   const [stage2Error,   setStage2Error]   = useState(null);
-  const [stage2Results, setStage2Results] = useState(null); // phase3_analysis from Call 2
-  const [leaderboard, setLeaderboard]   = useState(null);  // fetched from LeaderboardWebhook
+  const [stage2Results, setStage2Results] = useState(null);
+  const [leaderboard, setLeaderboard]   = useState(null);
   const [lbLoading,   setLbLoading]     = useState(false);
   const [lbError,     setLbError]       = useState(null);
   const [lbPeriod,    setLbPeriod]      = useState("week");
   const [lbDirective, setLbDirective]   = useState("all");
-  const [annotationIdeas, setAnnotationIdeas] = useState([]); // from stage 1 planningArrows labels
-  const [iterCount,  setIterCount]  = useState(1);    // Stage 1 attempt number
+  const [annotationIdeas, setAnnotationIdeas] = useState([]);
+  const [iterCount,  setIterCount]  = useState(1);
   const [sessionId,  setSessionId]  = useState("");
-  // feedback v1 — help panel + report-a-marking
   const [showHelp,   setShowHelp]   = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [reportCat,  setReportCat]  = useState("");
   const [reportTxt,  setReportTxt]  = useState("");
-  const [reportSent, setReportSent] = useState(false);    // shared by Stage1+Stage2 for same attempt
+  const [reportSent, setReportSent] = useState(false);
 
-  // persist streak on submit
   const bumpStreak = () => {
     try {
       const today = new Date().toDateString();
@@ -2597,30 +2351,26 @@ function _ac863f() {
       const last = d.lastDate;
       let count;
       if (last === today) {
-        count = d.count || 0; // already counted today
+        count = d.count || 0;
       } else if (!last) {
         count = 1;
       } else {
         const daysSince = Math.floor((new Date(today) - new Date(last)) / 86400000);
         const prev = d.count || 0;
-        if (daysSince === 1) count = prev + 1;          // consecutive
-        else if (daysSince === 2) count = Math.max(1, Math.floor(prev / 2) + 1); // half + 1
-        else if (daysSince === 3) count = Math.max(1, Math.floor(prev / 4) + 1); // quarter + 1
-        else count = 1;                                  // fully reset
+        if (daysSince === 1) count = prev + 1;
+        else if (daysSince === 2) count = Math.max(1, Math.floor(prev / 2) + 1);
+        else if (daysSince === 3) count = Math.max(1, Math.floor(prev / 4) + 1);
+        else count = 1;
       }
       localStorage.setItem("cube_streak", JSON.stringify({count, lastDate: today}));
       setStreak(count);
     } catch {}
   };
 
-  // Compute CUBE XP: student's score from their actual markings (from studentCube.score)
-  // maxCubeXP is computed separately from the question elements
   const computeCubeXP = (parsed) => {
-    // Student's actual earned XP = what they correctly circled/underlined/boxed
     return parsed?.studentCube?.score ?? 0;
   };
   const computeMaxCubeXP = (parsed) => {
-    // Maximum possible XP = number of CUBE elements in the question
     const c = parsed?.phase1_cube;
     if (!c) return 0;
     const dirs = c.directives?.length ? c.directives : c.directive ? [c.directive] : [];
@@ -2630,9 +2380,9 @@ function _ac863f() {
   const [pageImg, setPageImg] = useState(null);
   const [pageB64, setPageB64] = useState(null);
   const [questionNumber, setQuestionNumber] = useState("");
-  const [examYear, setExamYear] = useState(""); // auralVariant-v1.0: which HSC paper the excerpt question comes from
-  const [questionsOnPage, setQuestionsOnPage] = useState(null); // null=not scanned yet
-  const [otherQ, setOtherQ] = useState("");   // otherBox-v1.0: typed text for the "Other" box, kept apart from questionNumber
+  const [examYear, setExamYear] = useState("");
+  const [questionsOnPage, setQuestionsOnPage] = useState(null);
+  const [otherQ, setOtherQ] = useState("");
   useEffect(()=>{ if(!questionNumber) setOtherQ(""); },[questionNumber]);
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -2644,35 +2394,25 @@ function _ac863f() {
   const [modelLoading, setModelLoading] = useState(false);
   const fileRef = useRef();
   const abortRef = useRef(null);
-  // ── Response modes (config-driven; students only ever load their subject) ──
-  // responseModes-v1.0: payload shape (single vs multi page) and prompt variant
-  // (standard vs Visual Arts) are independent axes. Legacy configs that only
-  // declare markingMode:"visualArts" derive multiPage + VA prompts.
   const legacyVAConfig = config.markingMode === "visualArts";
-  // auralVariant-v1.0: pass the config's promptVariant through VERBATIM. The old
-  // binary (vaPrompts ? "visualArts" : "standard") silently flattened "aural" to
-  // "standard", which would mark Music with no excerpt ground truth at all.
   const pVariant = config.promptVariant || (legacyVAConfig ? "visualArts" : "standard");
   const vaPrompts = pVariant === "visualArts";
   const auralPrompts = pVariant === "aural";
-  // universalMultiPage-v1.5
   const availableModes = ["multiPage"];
   const [responseMode, setResponseMode] = useState("multiPage");
   const isMulti = responseMode === "multiPage";
   const respPagesMax = config.responsePagesMax || 6;
-  const [responseImgs, setResponseImgs] = useState([]); // preview object URLs
-  const [responseB64s, setResponseB64s] = useState([]); // base64 sent to Stage 2
+  const [responseImgs, setResponseImgs] = useState([]);
+  const [responseB64s, setResponseB64s] = useState([]);
   const respFileRef = useRef();
 
-  // ── Shared file processor — used by file input, paste, and drag-drop ──
-  // ── PDF → JPEG conversion (page 1 only) ─────────────────────────────────
   const pdfToImageFile = async (f) => {
     setError(null);
     if (typeof pdfjsLib === "undefined") throw new Error("PDF viewer not loaded — please refresh and try again.");
     const arrayBuf = await f.arrayBuffer();
     const pdf      = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
     const page     = await pdf.getPage(1);
-    const viewport = page.getViewport({ scale: 2.0 }); // 2× for resolution
+    const viewport = page.getViewport({ scale: 2.0 });
     const canvas   = document.createElement("canvas");
     canvas.width   = viewport.width;
     canvas.height  = viewport.height;
@@ -2685,7 +2425,6 @@ function _ac863f() {
     });
   };
 
-  // Render EVERY page of a PDF to a JPEG File (used for multi-page responses)
   const pdfToImageFiles = async (f, maxPages = 50) => {
     setError(null);
     if (typeof pdfjsLib === "undefined") throw new Error("PDF viewer not loaded \u2014 please refresh and try again.");
@@ -2707,7 +2446,6 @@ function _ac863f() {
 
   const handleFileFromSource = async (f) => {
     if (!f) return;
-    // Convert PDF to image first
     if (f.type === "application/pdf" || f.name?.toLowerCase().endsWith(".pdf")) {
       setError("Converting PDF page 1...");
       try { f = await pdfToImageFile(f); }
@@ -2720,45 +2458,27 @@ function _ac863f() {
     let ingested;
     try { ingested = await _c90809(f); }
     catch(err) { setError("Could not read that image — try another photo."); return; }
-    setPageImg(ingested.dataUrl); // preview shows EXACTLY what the model receives (rotateFix-v2.0)
+    setPageImg(ingested.dataUrl);
     setPageB64(ingested.b64);
     setError(null);
     setQuestionsOnPage(null);
     setQuestionNumber("");
-    // v2.9: Visual Arts now scans page 1 like every other subject — a stimulus page can carry Q1/Q2/Q3,
-    // and the selected number flows into the prompts, the report header and the logs (Q3 no longer logs as Q1).
     await scanPage1Questions(ingested.b64);
   };
 
-  // Scan page 1 for selectable question labels (factored out so the ↻ rotate
-  // button can re-scan after correcting a sideways page — rotateFix-v2.0)
   const scanPage1Questions = async (b64) => {
     try {
       const scanRes = await fetch("https://cube-proxy.alan-3e2.workers.dev/", {
         method:"POST",
         headers:Object.assign({"Content-Type":"application/json","X-Student-Name": encodeURIComponent(_612d25(studentName.trim()||"anonymous")),"X-Question-Number": encodeURIComponent(_d0c6fa(questionNumber))}, cubeAccessHeaders()),
-        body: JSON.stringify({
-          model:"claude-haiku-4-5-20251001", max_tokens:200,
-          messages:[{ role:"user", content:[
-            { type:"image", source:{ type:"base64", media_type:"image/jpeg", data:b64 }},
-            { type:"text", text:`Look at this worksheet/exam image and list every question a student could answer here, as SEPARATE selectable labels.
-
-CRITICAL — KEEP SUB-PARTS ATTACHED TO THEIR PARENT NUMBER:
-- If a question has sub-parts like (a), (b), (c) or (i), (ii), (iii), return each sub-part WITH its parent number attached, e.g. "23(a)", "23(b)", "24(i)", "24(ii)".
-- NEVER return a bare sub-part letter like "a" or "b" on its own — it is ambiguous when the page shows more than one parent question (e.g. Q22 and Q23 each have a (b)).
-- If a question has no sub-parts, return just its number, e.g. "5", "24".
-- Include the "Q" prefix ONLY if that is how it is printed; otherwise return the number alone.
-
-Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(b)","23(a)","23(b)"] or ["1","2","3"] or ["24"]. No other text.` }
-          ]}]
-        })
+        body: JSON.stringify({ serverTasks:true, stage:"scan", subject:config.subjectCode, pages:[b64] })
       });
       const scanData = await scanRes.json();
       if (!scanRes.ok || scanData.error) { console.error("Scan error:", JSON.stringify(scanData)); setQuestionsOnPage(["1","2","3","4","5","6"]); return; }
       const raw = scanData.content?.[0]?.text?.trim() || "[]";
       const clean = raw.replace(/```json|```/g,"").trim();
       const arr = JSON.parse(clean);
-      const norm = a => a.map(x => String(x).replace(/^\s*Q(?:uestion)?\.?\s*/i,"").trim()).filter(Boolean); // v3.0: "Question 3" → "3" (report header, filename, log)
+      const norm = a => a.map(x => String(x).replace(/^\s*Q(?:uestion)?\.?\s*/i,"").trim()).filter(Boolean);
       const arrN = norm(Array.isArray(arr) ? arr : []);
       setQuestionsOnPage(arrN.length > 0 ? arrN : ["1","2","3","4","5","6"]);
     } catch(err) {
@@ -2773,7 +2493,12 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
     await handleFileFromSource(f);
   };
 
-  // ── Visual Arts: append a handwritten response page (multi-page) ──
+  const respQueue  = useRef(Promise.resolve());
+  const respFailed = useRef(false);
+  const queueResponsePages = (files) => {
+    respFailed.current = false;
+    files.forEach(f => { respQueue.current = respQueue.current.then(() => addResponsePage(f)).catch(() => {}); });
+  };
   const addResponsePage = async (f) => {
     if (!f) return;
     const p = studentName.trim().split(/\s+/).filter(Boolean);
@@ -2782,21 +2507,21 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
     if (f.type === "application/pdf" || f.name?.toLowerCase().endsWith(".pdf")) {
       setError("Converting PDF\u2026");
       try { imgFiles = await pdfToImageFiles(f, respPagesMax); }
-      catch(err) { setError("Could not read PDF: " + err.message); return; }
+      catch(err) { respFailed.current = true; setError("Could not read PDF: " + err.message); return; }
     } else if (f.type.startsWith("image/")) {
       imgFiles = [f];
-    } else { setError("Please add an image or PDF file."); return; }
+    } else { respFailed.current = true; setError("Please add an image or PDF file."); return; }
     const room = Math.max(0, respPagesMax - responseB64s.length);
     for (const file of imgFiles.slice(0, room)) {
       let ingested;
       try { ingested = await _c90809(file); }
-      catch(err) { setError("Could not read one of those images — try re-adding it."); continue; }
-      setResponseImgs(prev => prev.length>=respPagesMax ? prev : [...prev, ingested.dataUrl]); // preview = model pixels (rotateFix-v2.0)
+      catch(err) { respFailed.current = true; setError("Could not read one of those images — try re-adding it."); continue; }
+      setResponseImgs(prev => prev.length>=respPagesMax ? prev : [...prev, ingested.dataUrl]);
       setResponseB64s(prev => prev.length>=respPagesMax ? prev : [...prev, ingested.b64]);
     }
     const overflow = imgFiles.length - room;
     if (overflow > 0) setError("That PDF has " + imgFiles.length + " pages, but only " + respPagesMax + " response pages are allowed \u2014 the first " + room + " were added.");
-    else setError(null);
+    else if (!respFailed.current) setError(null);
   };
   const removeResponsePage = (i) => {
     setResponseImgs(prev => prev.filter((_,j)=>j!==i));
@@ -2809,17 +2534,13 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
     setResponseImgs(prev => sw(prev));
     setResponseB64s(prev => sw(prev));
   };
-  // ── rotateFix-v2.0: ↻ rotates a page 90° per tap — the fallback for images
-  // with no EXIF tag (screenshots, some PDF exports) that arrive sideways ──
   const rotatePage1 = async () => {
     if (!pageB64 || loading) return;
     try {
       const { b64, dataUrl } = await _8c2e35(pageB64);
       setPageImg(dataUrl);
       setPageB64(b64);
-      // Page 1 was scanned for question labels at upload — a sideways scan is
-      // unreliable, so re-scan with the corrected orientation (VA never scans).
-      setQuestionNumber(""); setQuestionsOnPage(null); await scanPage1Questions(b64); // v2.9: VA re-scans too
+      setQuestionNumber(""); setQuestionsOnPage(null); await scanPage1Questions(b64);
     } catch(err) { setError("Could not rotate that page — try re-uploading it."); }
   };
   const rotateResponsePage = async (i) => {
@@ -2832,10 +2553,9 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
   const handleRespInput = (e) => {
     const files = Array.from(e.target.files||[]);
     e.target.value = "";
-    files.forEach(f => addResponsePage(f));
+    queueResponsePages(files);
   };
 
-  // ── Paste anywhere on the page to upload a screenshot ──
   React.useEffect(() => {
     const onPaste = (e) => {
       if (phase !== 0) return;
@@ -2845,20 +2565,18 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
       e.preventDefault();
       if (isMulti) {
         if (!pageImg) handleFileFromSource(imgItem.getAsFile());
-        else addResponsePage(imgItem.getAsFile());
+        else queueResponsePages([imgItem.getAsFile()]);
       } else {
-        if (pageImg) return; // singlePage: one image only
+        if (pageImg) return;
         handleFileFromSource(imgItem.getAsFile());
       }
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [phase, pageImg, studentName, responseMode]); // re-bind when name/phase/mode changes
+  }, [phase, pageImg, studentName, responseMode]);
 
-  // ── Drag-and-drop state ──
   const [dragOver, setDragOver] = React.useState(false);
 
-  // Cancel any in-flight request and return to a clean upload state
   const cancelAndReset = () => {
     if (abortRef.current) { abortRef.current.abort(); abortRef.current = null; }
     setLoading(false);
@@ -2866,7 +2584,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
     setPageImg(null);
     setPageB64(null);
     setError(null);
-    // Re-open file picker immediately so student can choose a new photo
     setTimeout(() => fileRef.current?.click(), 50);
   };
 
@@ -2881,60 +2598,20 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
     abortRef.current = new AbortController();
     setLoading(true); setError(null);
     setLoadingMsg("Applying CUBE to your question...");
-    // Generate session ID shared between Stage 1 + Stage 2 for this attempt
     const sid = _612d25(studentName.trim()||"anon") + "-" + Date.now().toString(36).toUpperCase();
     setSessionId(sid);
     try {
-      // ── stage1-whole-question-v2.0 ──
-      // Stage 1 is a re-runnable unit so a self-contradictory questionNotFound
-      // (model reports "not found" yet lists the selected label as present)
-      // can be retried once with an escalation directive instead of hard-failing.
-      const normLabel = (v) => {
-        const m = String(v || "").match(/(\d+)\s*(?:\(\s*([a-z])\s*\))?/i);
-        return m ? (m[1] + (m[2] ? "(" + m[2].toLowerCase() + ")" : "")) : "";
-      };
-      const stage1Once = async (escalate) => {
+      const stage1Once = async (retry) => {
         const res = await fetch("https://cube-proxy.alan-3e2.workers.dev/", {
           method:"POST", headers:Object.assign({"Content-Type":"application/json","X-Student-Name": encodeURIComponent(_612d25(studentName.trim()||"anonymous")),"X-Question-Number": encodeURIComponent(_d0c6fa(questionNumber))}, cubeAccessHeaders()),
           signal: abortRef.current.signal,
           body: JSON.stringify({
-            stage: "stage1",
-            subject: config.subjectCode,
-            markingMode: config.markingMode,
-            responseMode: responseMode,
-            promptVariant: pVariant,
-            examYear: examYear,
-            syllabus: config.syllabus,
-            messages:[{ role:"user", content: vaPrompts ? [
-              { type:"image", source:{ type:"base64", media_type:"image/jpeg", data:pageB64 }},
-              { type:"text", text:`Apply CUBE to Visual Arts Question ${_d0c6fa(questionNumber)} on this stimulus page. Circle the directive verb; underline the required foci (the aspects the question asks about), any frame named, and conceptual-framework/representation terms; box constraints (named artist/artwork, medium, period). Extract requiredAspects and the stimulus plates[]. Then scan the student's own handwritten CUBE marks on the printed question. Return phase1_cube (with requiredAspects and plates) and studentCube as JSON.` }
-            ] : [
-              ...[pageB64, ...responseB64s].flatMap((pB64, pIdx, allP) => ([
-                { type:"text", text:`PAGE ${pIdx+1} of ${allP.length}:` },
-                { type:"image", source:{ type:"base64", media_type:"image/jpeg", data:pB64 }}
-              ])),
-              ...(escalate ? [{ type:"text", text:`ESCALATION — READ THIS BEFORE TASK 1: an earlier pass over these exact pages reported that Question ${_d0c6fa(questionNumber)} could not be found, while at the same time listing that very label among the questions printed on the pages. That is a contradiction, and the earlier pass was wrong. The question IS printed here — find it. Remember that a heading followed by a stimulus box, scenario or report brief is still the question, and that its directive verbs may be printed further down in a bulleted task list. Do NOT return questionNotFound on this pass.` }] : []),
-              { type:"text", text:`TASK 1 — CUBE ANALYSIS: The student has selected Question ${_d0c6fa(questionNumber)}. This label may include a parent number and a sub-part, e.g. "23(b)" means parent QUESTION 23, sub-part (b).
-
-  THE PAGES: You have been given EVERY page of the submission IN ORDER (PAGE 1, PAGE 2, …). The printed question for the selected label may appear on ANY of these pages — exam papers often print a later sub-part on a later page.
-
-  LOCK ONTO THE CORRECT QUESTION — CRITICAL:
-  - Find the printed heading that matches the PARENT number in the selected label (e.g. locate the "QUESTION 23" heading), then find the specific sub-part (e.g. "(b)") — checking EVERY page.
-  - Exam pages often show MORE THAN ONE parent question, and several may each have a sub-part with the same letter (e.g. Q22 has a (b) AND Q23 has a (b)). You MUST use the parent number to pick the RIGHT one. Do NOT assume the nearest "(b)" is the right one — match the parent number first.
-  - If the selected label has no parent number (just a bare number like "24"), use that question directly.
-  - RANGE-REFERENCE RULE: an instruction line such as "answer parts (b)–(c)" or "Answer Questions 21–23" is a RANGE REFERENCE — it is NEVER the question itself, even though it contains the selected letter or number. Never extract the question printed next to a range reference just because the reference mentions the selected label.
-  - SECTION-PREAMBLE EXCEPTION — IMPORTANT: lines that head a whole SECTION — for example "Attempt Question 25", "Attempt ONE question from Questions 26–29", "Allow about 35 minutes for this section", "20 marks", or a bulleted list beginning "Your answer will be assessed on how well you:" — are section DIRECTIONS. They are not the question themselves, but they NEVER disqualify a genuine printed question heading elsewhere on the same page. If a real "QUESTION 25" heading appears further down that page, THAT heading is the question, regardless of the preamble printed above it.
-  - WHOLE-QUESTION RULE — applies ONLY when the selected label has NO sub-part letter (a bare number like "25"): a standalone heading of the form "QUESTION 25 (20 marks)" IS the question, even when what follows the heading is a stimulus box, a scenario, a case study or a business-report brief rather than a directive verb on the same line. For these extended-response questions the directive verbs are usually printed some distance BELOW the heading, in a bulleted task list introduced by a line such as "In your report:", "In your answer:" or "you have been hired as a consultant …". In that case: questionText = the stimulus/scenario text PLUS every task bullet; directives = the verb of EVERY task bullet (e.g. describe, justify, recommend); constraints = the named entities and conditions in the stimulus box; marks = the value printed IN the heading. Do NOT require a marks value beside the bullets — extended-response questions print the marks in the heading only.
-  - For every OTHER case, the real question is printed where its OWN label opens the question line, followed by that question's own wording and (usually) a marks value.
-  - Report the 1-based page number where the selected question's printed text appears as "foundOnPage" inside phase1_cube.
-  - NOT FOUND — CHECK BEFORE YOU USE IT: before returning questionNotFound you MUST first confirm that the selected parent number does not appear as a printed question heading on ANY page. If that heading DOES appear anywhere, you are NOT permitted to return questionNotFound — extract that question instead. Returning questionNotFound while also listing the selected label as printed is a contradiction and is always an error.
-  - Only when the selected question's printed heading appears nowhere: do NOT substitute a sibling sub-part or any similar question. Return EXACTLY this JSON instead and nothing else: {"questionNotFound": true, "labelsFound": ["…"]} where labelsFound lists the BARE labels actually printed across the pages — a number, or a number with its sub-part letter (e.g. "24", "23(b)"). Do NOT include the word "QUESTION", the marks value, or any other text inside a label.
-
-  SHARED STEM RULE: many parent questions have a shared stem or stimulus (a menu, source, data set, image, scenario) printed ABOVE the sub-parts — possibly on an EARLIER page than the selected sub-part. That shared stem still belongs to the selected sub-part — read and include it as context and constraints. Only IGNORE (a) the specific wording of OTHER sibling sub-parts under the same parent, and (b) entirely different parent questions.
-
-  Extract phase1_cube with questionText (the exact wording of the selected sub-part), foundOnPage, directives, syllabusKeywords, constraints (INCLUDE items named in the shared stem), marks etc. Take the marks value printed beside the SELECTED sub-part on its own page — never a sibling's marks. Do NOT read or transcribe the student written answer.` },
-              { type:"text", text:`TASK 2 — ANNOTATION SCAN ONLY: Now return to the page where you found the printed question for Question ${_d0c6fa(questionNumber)} (the foundOnPage you are reporting) and look at that printed question again with fresh eyes. Your ONLY job now is to find handwritten marks made directly on that printed question text. Ignore the written answer. Marks may be pen OR pencil (pencil is light grey/faint — look very carefully). Check EVERY word in the question from first to last — do not skip any. For each word: is there a circle/oval around it? a box/rectangle around it? an underline (straight or wavy) beneath it? Words at the END of lines are easy to miss — check them too. Even faint or partial marks count. Return your findings in studentCube with circled[], underlined[], boxed[] arrays and a score. Return BOTH TASK 1 and TASK 2 results together in one JSON object.` }
-            ]}]
+            serverTasks:    true,
+            stage:          "stage1",
+            subject:        config.subjectCode,
+            questionNumber: _d0c6fa(questionNumber),
+            retry:          retry,
+            pages:          vaPrompts ? [pageB64] : [pageB64, ...responseB64s],
           })
         });
         let data;
@@ -2943,42 +2620,16 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
         } catch(parseErr) {
           throw new Error(`Response was not JSON (HTTP ${res.status}) — proxy or network issue`);
         }
-        // ── Guard: API-level error (rate limit, content filter, overload) ──
-        if (!res.ok || data.error) {
-          const msg = data.error?.message || data.error?.type || `HTTP ${res.status}`;
-          throw new Error(`API error: ${msg}`);
-        }
-        const raw = (data.content||[]).map(b=>b.text||"").join("");
-        // ── Robust JSON extraction (json-multiobject-v1.0 · stage2-stream-v1.0 · buildtag-v1.1 · mhist-argstructure-v1.0): a model may emit an
-        //    initial object, reason aloud, then a corrected object. Take the LAST
-        //    complete balanced object — the model's final answer. ──
-        const clean = extractLastJsonObject(raw);
-        if (clean === null) {
-          console.error("Stage 1 raw response:", raw.slice(0,500));
-          throw new Error("No JSON found in response. Check console for details.");
-        }
-        let parsed;
-        try {
-          parsed = safeParseJSON(clean, escalate ? "Stage 1 (retry)" : "Stage 1");   // parse-repair-v1.0: strict first, repair on throw
-        } catch(jsonErr) {
-          throw new Error("Could not read AI response — please try again.");
-        }
-        return parsed;
+        if (!res.ok || data.error) throw replyError(data, res, `API error: ${data.error?.message || data.error?.type || `HTTP ${res.status}`}`);
+        return data;
       };
 
-      let parsed = await stage1Once(false);
-
-      // ── Contradiction guard: label reported missing AND reported present ──
-      if (parsed.questionNotFound) {
-        const selNorm   = normLabel(_d0c6fa(questionNumber));
-        const foundNorm = (Array.isArray(parsed.labelsFound) ? parsed.labelsFound : []).map(normLabel);
-        if (selNorm && foundNorm.indexOf(selNorm) !== -1) {
-          console.warn("Stage 1 contradiction — questionNotFound but label present in labelsFound; retrying with escalation.", parsed.labelsFound);
-          setLoadingMsg("Locating the printed question...");
-          parsed = await stage1Once(true);
-        }
+      let reply = await stage1Once(false);
+      if (reply.retry) {
+        setLoadingMsg("Locating the printed question...");
+        reply = await stage1Once(true);
       }
-      // ── questionNotFound (stage1AllPages-v1.9): selected label is not printed on any uploaded page ──
+      const parsed = reply.analysis || {};
       if (parsed.questionNotFound) {
         const found = Array.isArray(parsed.labelsFound) && parsed.labelsFound.length
           ? " Questions found on your pages: " + parsed.labelsFound.slice(0,12).join(", ") + "."
@@ -2991,66 +2642,21 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
         nfErr.isPageIssue = true;
         throw nfErr;
       }
-      // ── Validate minimal expected structure ──
       if (!parsed.phase1_cube || !parsed.phase1_cube.questionText) {
         console.error("Stage 1 missing phase1_cube:", JSON.stringify(parsed).slice(0,300));
         throw new Error("AI returned incomplete CUBE analysis — please try again.");
       }
-      // ── Enrich syllabusKeywords from config — overwrite any AI-hallucinated syllabusText ──
-      if (parsed.phase1_cube?.syllabusKeywords?.length && config.syllabus) {
-        parsed.phase1_cube.syllabusKeywords = parsed.phase1_cube.syllabusKeywords.map(kw => {
-          const modNum  = String(kw.module || "").replace(/[^0-9]/g, "");
-          const topCode = (kw.topicCode || "").trim();
-          const modData = config.syllabus[modNum];
-          if (!modData) return kw; // module not in config — leave as-is
-          const topic = modData.topics?.find(t => t.code === topCode);
-          if (!topic) {
-            // topicCode not found — try to find the topic whose keywords include this word
-            const kwLower = (kw.word || "").toLowerCase();
-            const fallbackTopic = modData.topics?.find(t =>
-              t.keywords?.some(k => k.toLowerCase().includes(kwLower) || kwLower.includes(k.toLowerCase()))
-            );
-            if (!fallbackTopic) return kw;
-            const fallbackDp = fallbackTopic.dotPoints?.find(dp =>
-              dp.text.toLowerCase().includes(kwLower)
-            ) || fallbackTopic.dotPoints?.[0];
-            return {
-              ...kw,
-              topicCode:    fallbackTopic.code,
-              topicTitle:   fallbackTopic.title,
-              moduleTitle:  modData.title,
-              syllabusText: fallbackDp?.text  || kw.syllabusText || "",
-              syllabusLabel: fallbackDp?.label || kw.syllabusLabel || "",
-            };
-          }
-          // Topic found — pick the best dot point by keyword match
-          const kwLower = (kw.word || "").toLowerCase();
-          const best = topic.dotPoints?.find(dp =>
-            dp.text.toLowerCase().includes(kwLower)
-          ) || topic.dotPoints?.[0];
-          return {
-            ...kw,
-            topicCode:    topic.code,
-            topicTitle:   topic.title,
-            moduleTitle:  modData.title,
-            syllabusText: best?.text   || kw.syllabusText || "",
-            syllabusLabel: best?.label || kw.syllabusLabel || "",
-          };
-        });
-      }
-      setResults(parsed);
+      setResults({ ...parsed, ticket: reply.ticket });
       setPhase(2);
       setActiveTab("cube");
-      // ── Stage 1: no CUBE XP awarded — student sees model CUBE only; XP scored in Stage 2 ──
       setCubeXP(null);
       setAnnoXP(null); setWriteXP(null); setStage1Done(false);
       bumpStreak();
       setSessionXP(0);
-      // Stage 1 no longer logged separately — Stage 2 captures full session
     } catch(e) {
       if (e.name !== "AbortError") {
         console.error("Stage 1 analysis error:", e.message, e);
-        setError(e.isPageIssue
+        setError(e.isPageIssue || e.isRefusal
           ? "⚠️ " + e.message
           : "⚠️ CUBE analysis failed — " + e.message + "\n\nPlease check your internet connection and try again. If the problem continues, try a different photo.");
       }
@@ -3062,27 +2668,16 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
   const generateModelAnswer = async () => {
     if (!results) return;
     setModelLoading(true);
-    const c1 = results.phase1_cube;
-    const { questionText } = c1;
-    const dirs2 = c1.directives?.length ? c1.directives : c1.directive ? [c1.directive] : [];
-    const kwds2 = c1.syllabusKeywords?.length ? c1.syllabusKeywords : c1.syllabusMatch ? [c1.syllabusMatch] : [];
-    const pk = kwds2[0] || {};
     try {
       const res = await fetch("https://cube-proxy.alan-3e2.workers.dev/", {
         method:"POST", headers:Object.assign({"Content-Type":"application/json","X-Student-Name": encodeURIComponent(_612d25(studentName.trim()||"anonymous"))}, cubeAccessHeaders()),
         body: JSON.stringify({
-          stage:       "modelAnswer",
-          subject:     config.subjectCode,
-          subjectName: config.subjectName,
-          promptVariant: pVariant,
-          examYear:      examYear,
+          serverTasks:    true,
+          stage:          "modelAnswer",
+          subject:        config.subjectCode,
           questionNumber: _d0c6fa(questionNumber),
-          bandRules:   config.bandRules,
-          questionText: _d0c6fa(questionText),
-          dirs:        dirs2,
-          kwds:        kwds2,
-          primaryKwd:  pk,
-          marks:       results?.phase1_cube?.marks || "unknown",
+          examYear:       examYear,
+          ticket:         results.ticket,
         })
       });
       const data = await res.json();
@@ -3093,7 +2688,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
 
   const reset = () => { setPhase(0); setPageImg(null); setPageB64(null); setResponseImgs([]); setResponseB64s([]); setQuestionNumber(""); setExamYear(""); setQuestionsOnPage(null); setResults(null); setError(null); setModelAnswer(null); setActiveTab("cube"); setCubeXP(null); setAnnoXP(null); setWriteXP(null); setStage1Done(false); setStage2Loading(false); setStage2Error(null); setStage2Results(null); setAnnotationIdeas([]); setIterCount(1); setSessionXP(0); setSessionId(""); setShowReport(false); setReportCat(""); setReportTxt(""); setReportSent(false); };
 
-  // feedback v1 — report a problem with this marking (sessionId joins to the Stage 1/2 rows; transcription excerpt attached). Requires LogWebhook v14.3.
   const submitMarkingReport = () => {
     if (reportSent) return;
     const cat = reportCat, txt = reportTxt.replace(/[`${}\\]/g, "").trim();
@@ -3123,37 +2717,29 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
   };
 
   const triggerPrint = () => {
-    // window.print() is blocked inside Google Sites iframes.
-    // Instead, build a self-contained HTML file and download it as a Blob.
-    // The student opens it locally and prints from their browser (Ctrl+P / Cmd+P).
     const container = document.getElementById('print-report');
     if (!container) return;
 
-    // ── Extract the @media print CSS and convert to regular screen CSS ──
     let printCSS = '';
     try {
       for (const sheet of document.styleSheets) {
         try {
           for (const rule of sheet.cssRules) {
             if (rule instanceof CSSMediaRule && rule.conditionText === 'print') {
-              // Unwrap each rule inside @media print
               for (const inner of rule.cssRules) {
-                // Re-scope: make #print-report visible and body hidden rules safe
                 let text = inner.cssText;
-                // Replace "body > #root { display: none }" — not needed in standalone
                 if (/body\s*>\s*#root/.test(text)) continue;
-                // Make #print-report always visible (not just on print)
                 text = text.replace(/#print-report\s*\{/, '#print-report {');
                 printCSS += text + '\n';
               }
             }
           }
-        } catch(e) { /* cross-origin sheets — skip */ }
+        } catch(e) {  }
       }
     } catch(e) {}
 
     const safeName = (studentName||'Student').trim().replace(/\s+/g,'_');
-    const safeQ    = (questionNumber||'Q').trim().replace(/^Q(?:uestion)?\.?\s*/i,"").replace(/\s+/g,'_'); // v3.0: no more QQuestion_3
+    const safeQ    = (questionNumber||'Q').trim().replace(/^Q(?:uestion)?\.?\s*/i,"").replace(/\s+/g,'_');
     const filename = `CUBE_Report_${safeName}_${safeQ}.html`;
 
     const html = `<!DOCTYPE html>
@@ -3192,14 +2778,11 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
 
-  // ── STAGE 2: Mark the written response (separate call, fires only on button click) ──
-  // Sync streak from server when student name is entered
   useEffect(()=>{
     const parts = (studentName||"").trim().split(/\s+/);
     if (parts.length>=2 && parts[0] && !leaderboard && !lbLoading) {
       fetchLeaderboard("week","all");
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   },[studentName]);
 
   const fetchLeaderboard = async (period, directive) => {
@@ -3215,15 +2798,10 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
       const data = await res.json();
       if (data.error) throw new Error(data.error);
       setLeaderboard(data);
-      // Sync streak from server for current student (cross-device consistency)
       try {
         const me = _612d25(studentName.trim()||"anonymous");
         const myRow = (data.leaderboard||[]).find(p=>p.student===me);
         if (myRow && typeof myRow.streak === "number" && myRow.streak > 0) {
-          // Server streak is source of truth for the COUNT — but preserve the
-          // real lastDate so bumpStreak() can still correctly calculate days
-          // elapsed and increment. Setting lastDate:today here would cause
-          // bumpStreak() to think it already ran today and skip incrementing.
           const existing = JSON.parse(localStorage.getItem("cube_streak") || "{}");
           setStreak(myRow.streak);
           localStorage.setItem("cube_streak", JSON.stringify({
@@ -3246,52 +2824,23 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
     const dirs = c1.directives?.length ? c1.directives : c1.directive ? [c1.directive] : [];
     const kwds = c1.syllabusKeywords?.length ? c1.syllabusKeywords : [];
     const primaryDir = dirs.find(d=>d.isPrimary) || dirs[0] || {};
-    // Option B: Stage 2 reads student's actual handwritten annotations from the image itself
-    // No longer passing AI-generated planningArrows — Sonnet reads what the student wrote
     try {
       const res = await fetch("https://cube-proxy.alan-3e2.workers.dev/", {
         method:"POST",
         headers:Object.assign({"Content-Type":"application/json","X-Student-Name":encodeURIComponent(_612d25(studentName.trim()||"anonymous")),"X-Question-Number":encodeURIComponent(_d0c6fa(questionNumber))}, cubeAccessHeaders()),
         body: JSON.stringify({
-          stage:           "stage2",
-          subject:         config.subjectCode,
-          markingMode:     config.markingMode,
-          responseMode:    responseMode,
-          promptVariant:   pVariant,
-          examYear:        examYear,
-          questionText:    _d0c6fa(c1.questionText),
-          questionNumber:  _d0c6fa(questionNumber),
-          primaryDir:      primaryDir,
-          dirs:            dirs,
-          kwds:            kwds,
-          constraints:     c1.constraints||[],
-          marks:           c1.marks||"not stated",
-          evidenceRequired: c1.evidenceRequired||false,
-          taskType:        c1.taskType || (results.scoringTrack === "investigation" ? "experimentalDesign" : "standard"),
-          // payload shape follows the session's response mode
-          ...(isMulti
-            ? { questionImage: pageB64, responseImages: responseB64s,
-                questionFoundOnPage: Math.max(1, parseInt(c1.foundOnPage, 10) || 1) }
-            : { imageData: pageB64 }),
-          // VA-prompt-only fields (band framing, aspects, plates)
-          ...(vaPrompts
-            ? { bandRules: config.bandRules, requiredAspects: c1.requiredAspects||[], plates: c1.plates||[] }
-            : {}),
+          serverTasks:    true,
+          stage:          "stage2",
+          subject:        config.subjectCode,
+          questionNumber: _d0c6fa(questionNumber),
+          examYear:       examYear,
+          pages:          [pageB64, ...responseB64s],
+          ticket:         results.ticket,
         })
       });
-      // ── stage2-stream-v1.0 · buildtag-v1.1 · mhist-argstructure-v1.0 — 524 TIMEOUT FIX ────────────────────────────────
-      // A 25-mark multi-page essay can take >100s to generate. Non-streamed, the
-      // Worker holds the connection silently and Cloudflare's edge kills it with
-      // HTTP 524 before a single byte returns (observed twice on MHIST 13(a)).
-      // Streaming makes bytes flow within ~1s, so the edge timer never fires.
-      // The Worker signals a streamed reply with Content-Type: text/event-stream.
-      // Anything else (short questions, errors, older Worker) takes the ORIGINAL
-      // buffered path below unchanged — so this is additive, never a regression.
       let data, raw;
       const ctype = (res.headers.get("content-type") || "").toLowerCase();
       if (res.ok && ctype.includes("text/event-stream")) {
-        // Reassemble Anthropic SSE deltas into the same string the buffered
-        // path produces, then hand off to the EXISTING parser untouched.
         const reader  = res.body.getReader();
         const decoder = new TextDecoder();
         let sse = "", text = "", streamErr = null;
@@ -3300,7 +2849,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
           if (done) break;
           sse += decoder.decode(value, { stream:true });
           const lines = sse.split("\n");
-          sse = lines.pop();                       // keep the partial tail
+          sse = lines.pop();
           for (const line of lines) {
             if (!line.startsWith("data:")) continue;
             const payload = line.slice(5).trim();
@@ -3309,12 +2858,10 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               const ev = JSON.parse(payload);
               if (ev.type === "content_block_delta" && ev.delta?.text) text += ev.delta.text;
               else if (ev.type === "error")  streamErr = ev.error?.message || "stream error";
-              // stop_reason arrives on message_delta — a truncated essay must not
-              // masquerade as a parse failure, so surface it in plain language.
               else if (ev.type === "message_delta" && ev.delta?.stop_reason === "max_tokens") {
                 streamErr = "the response was too long to mark in full — please split the upload or try again";
               }
-            } catch (_) { /* ignore keep-alives and partial frames */ }
+            } catch (_) {  }
           }
         }
         if (streamErr) throw new Error(streamErr);
@@ -3323,15 +2870,9 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
         if (!raw.trim()) throw new Error("Stage 2 returned an empty response — please try again.");
       } else {
         data = await res.json();
-        if (!res.ok || data.error) throw new Error(data.error?.message || "Stage 2 API error");
-        if (!res.ok || data.error) {
-          const msg = data.error?.message || data.error?.type || `HTTP ${res.status}`;
-          throw new Error(`API error: ${msg}`);
-        }
+        if (!res.ok || data.error) throw replyError(data, res, data.error?.message || "Stage 2 API error");
         raw = (data.content||[]).map(b=>b.text||"").join("");
       }
-      // ── Robust JSON extraction (json-multiobject-v1.0 · stage2-stream-v1.0 · buildtag-v1.1 · mhist-argstructure-v1.0): take the LAST complete
-      //    balanced object — the model's final answer if it self-corrected. ──
       const clean = extractLastJsonObject(raw);
       if (clean === null) {
         console.error("Stage 2 raw response:", raw.slice(0,500));
@@ -3339,50 +2880,37 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
       }
       let parsed;
       try {
-        parsed = safeParseJSON(clean, "Stage 2");   // parse-repair-v1.0: strict first, repair on throw
+        parsed = safeParseJSON(clean, "Stage 2");
       } catch(jsonErr) {
         throw new Error("Could not read marking response — please try again.");
       }
       setStage2Results(parsed);
       setStage1Done(true);
       setActiveTab("plan");
-      // Update session XP with annotation ideas used
-      const annoItems = (parsed.annotationCheck||[]).filter(a=>a&&a.idea&&a.idea.trim()).slice(0,6); // cap at 6, filter empty
-      // Two-tier annotation XP:
-      // +1 XP per idea present (student wrote it) — up to 6 XP
-      // +1 XP per idea used in response — up to 6 XP
-      // Max total annotation XP = 12
-      const annoPresenceXP = Math.min(annoItems.length, 6); // +1 per annotation written
-      const annoUsedXP = annoItems.filter(a=>a.used).length; // +1 per used in response
+      const annoItems = (parsed.annotationCheck||[]).filter(a=>a&&a.idea&&a.idea.trim()).slice(0,6);
+      const annoPresenceXP = Math.min(annoItems.length, 6);
+      const annoUsedXP = annoItems.filter(a=>a.used).length;
       const annoXpVal = annoPresenceXP + annoUsedXP;
       setAnnoXP(annoXpVal);
-      // ── Score student CUBE attempt using Sonnet Stage 2 result ──
       const cxpStage2 = parsed?.studentCube?.score ?? 0;
       setCubeXP(cxpStage2);
-      // Also store breakdown for display
       setAnnotationIdeas({presence: annoPresenceXP, used: annoUsedXP, items: annoItems});
-      // Log to webhook
       try {
-        // Derive causal applicable client-side from directive tier — do NOT trust Sonnet's value
         const causalDirWord = (primaryDir.word||"").toLowerCase().trim();
         const causalDirObj  = config.directiveTiers[causalDirWord] || config.directiveTiers[causalDirWord.replace("critically ","")];
         const causalApp     = causalAppFromAllDirs(dirs, config.subjectCode, config, causalDirObj ? (causalDirObj.tier === 3 || causalDirObj.tier === 4) : parsed.rubric?.causalConnectives?.applicable !== false);
-        // Derive modality applicable client-side from directive — do NOT trust Sonnet's value
         const dirWord    = (primaryDir.word||"").toLowerCase().trim();
         const dirFromObj = config.directiveTiers[dirWord] || config.directiveTiers[dirWord.replace("critically ","")];
         const modalApp   = dirFromObj ? (dirFromObj.modality === "required" || dirFromObj.modality === "optional") : parsed.rubric?.modality?.applicable === true;
-        // Calculate dimMax FIRST so totalScore can cap per-dimension — prevents AI over-scoring exceeding maxScore
         const dimMax = (c1.marks != null && c1.marks !== "") ? (c1.marks <= 2 ? 2 : c1.marks <= 4 ? 3 : c1.marks <= 6 ? 4 : 5) : 3;
         const isProcT = _37f8a2(parsed);
         const isInvT = isInvestigationResult(parsed);
         const sc  = totalScore(parsed, causalApp, modalApp, dimMax);
         const mx  = isInvT ? dimMax*5 : isProcT ? dimMax*4 : (dimMax*2) + (causalApp?dimMax:0) + (modalApp?dimMax:0);
-        // eestask-v1.0: EES gate decided before XP is set — banner, report, Sheet, leaderboard share the lowered Write XP
         const rawAwdSub   = (c1.marks != null && c1.marks !== "") ? Math.min(Math.round((Math.min(sc, mx)/mx)*c1.marks), c1.marks) : null;
         const eesGateSub  = eesTaskGate(isSciTaskSubject(config.subjectCode), parsed, c1.marks, rawAwdSub, sciGateOpts(config.subjectCode));
         const writeXpFinal = eesGateSub ? Math.min(eesGatedWriteXP(parsed, causalApp, modalApp, dimMax, eesGateSub.xpScale), mx) : Math.min(sc, mx);
         if (eesGateSub) console.log("CUBE eestask-v1.0 cap", rawAwdSub, "→", eesGateSub.cap, "/", c1.marks, "| Write XP", Math.min(sc, mx), "→", writeXpFinal);
-        // Update session XP using correctly capped score and max
         setWriteXP(writeXpFinal);
         setSessionXP(cxpStage2 + annoXpVal + writeXpFinal);
         const band = _2c7e13(sc, mx);
@@ -3390,9 +2918,8 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
         const annoPresXP = Math.min(annoItems.length, 6);
         const annoUsdXP  = annoItems.filter(a=>a.used).length;
         const annoTotal  = annoPresXP + annoUsdXP;
-        const scCapped  = Math.min(sc, mx);  // cap raw score at scaled max
+        const scCapped  = Math.min(sc, mx);
         let awdMark      = (c1.marks != null && c1.marks !== "") ? Math.min(Math.round((scCapped/mx)*c1.marks), c1.marks) : "";
-        // gatelog-v1.0: Sheet/leaderboard mark uses the same gate chain as the report
         const rawAwdLog  = (typeof awdMark === "number" ? awdMark : null);
         const subjLog    = String(config.subjectCode||"").toUpperCase();
         const covGateLog = vaCoverageGate(subjLog==="VISART", parsed, c1.marks, rawAwdLog);
@@ -3430,7 +2957,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
             wModMax:          (isInvT || isProcT || modalApp) ? dimMax : "",
             wFlow:            isInvT ? Math.min(parsed.investigation.logicalSequence?.score ?? 0, dimMax) : isProcT ? Math.min(parsed.procedural.workingLogic?.score ?? 0, dimMax) : Math.min(parsed.rubric?.logicalFlow?.score ?? 0, dimMax),
             wFlowMax:         dimMax,
-            writeXP:          writeXpFinal,   // eestask-v1.0: lowered when the EES gate caps
+            writeXP:          writeXpFinal,
             writeMax:         mx,
             totalXP:          cxpStage2 + annoTotal + writeXpFinal,
             awdMark:          awdMark,
@@ -3448,10 +2975,9 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
         });
       } catch {}
     } catch(e) {
-      setStage2Error("Marking failed: " + e.message + ". Please try again.");
+      setStage2Error(e.isRefusal ? e.message : "Marking failed: " + e.message + ". Please try again.");
     }
     setStage2Loading(false);
-    // Refresh leaderboard after a short delay to include this submission in the totals
     setTimeout(() => fetchLeaderboard(lbPeriod, lbDirective), 3000);
   };
 
@@ -3464,10 +2990,8 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
       return INV_DIMS.reduce((s,d) => s + Math.min(r.investigation[d.key]?.score||0, dimMax), 0);
     }
     const rubric = r.rubric || {};
-    // Use client-side derived applicable values if provided, else fall back to AI value
     const causalAppl  = causalOverride !== undefined ? causalOverride : (rubric.causalConnectives?.applicable !== false);
     const modalAppl   = modalOverride  !== undefined ? modalOverride  : (rubric.modality?.applicable === true);
-    // Cap each dimension at dimMax before summing — prevents AI over-scoring from exceeding maxScore
     const causal   = causalAppl ? Math.min(rubric.causalConnectives?.score||0, dimMax) : 0;
     const noun     = Math.min(rubric.complexNounGroups?.score||0, dimMax);
     const modality = modalAppl  ? Math.min(rubric.modality?.score||0, dimMax) : 0;
@@ -3475,7 +2999,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
     return causal + noun + modality + flow;
   };
 
-  // ── STYLES ──
   const bg = "linear-gradient(160deg,#040d18 0%,#081525 40%,#0a1e35 100%)";
   const gold = "#c9a84c";
   const tabStyle = (id) => ({
@@ -3513,7 +3036,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
         }
       `}</style>
 
-      {/* ── HEADER ── */}
       <div style={{background:"linear-gradient(90deg,#0a1e35,#071528)",borderBottom:`3px solid ${gold}`,padding:mobileView?"8px 10px":"12px 24px",position:"sticky",top:0,zIndex:100}}>
         <div style={{maxWidth:"860px",margin:"0 auto",display:"flex",alignItems:"center",justifyContent:"space-between",gap:mobileView?"8px":"16px",flexWrap:mobileView?"wrap":"nowrap",rowGap:mobileView?"8px":undefined}}>
           <div style={{display:"flex",alignItems:"center",gap:mobileView?"8px":"16px"}}>
@@ -3523,16 +3045,13 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               <div style={{fontSize:mobileView?"14px":"11px",fontWeight:mobileView?800:400,color:mobileView?"#f0e6c8":"#e8eaf0",fontFamily:"sans-serif"}}>
                 <span className="hide-mobile">{config.subjectName}</span>
                 <span className="show-mobile">{config.subjectShortName||config.subjectCode}</span>
-                {/* classInHeader-v2.0: echo the class picked on the landing page so students can spot a wrong pick before marking is logged */}
                 {config.studentClass && <span style={{color:gold,fontWeight:800}}>{" · "+config.studentClass}</span>}
               </div>
             </div>
           </div>
           <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
-            {/* ── MC Coach button — shown only for subjects with an MC section (config.hasMC) ── */}
-            {/* Hidden on ALL layouts once a marking run starts (page 1 loaded or results showing) */}
             {config.hasMC !== false && phase!==2 && !pageImg && (
-            <a href={`https://allawrance.github.io/cube-app/app/mc-sa-coach.html?subject=${config.subjectCode}${config.studentClass ? '&class=' + config.studentClass : ''}`} target="_blank" rel="noopener noreferrer"
+            <a href={`mc-sa-coach.html?subject=${config.subjectCode}${config.studentClass ? '&class=' + config.studentClass : ''}`} target="_blank" rel="noopener noreferrer"
               title="Multiple Choice Coach"
               style={{display:"flex",alignItems:"center",gap:"7px",padding:"6px 13px",background:"rgba(108,99,255,0.14)",border:"1.5px solid rgba(108,99,255,0.5)",borderRadius:"10px",color:"#a89fff",fontSize:"13px",fontWeight:800,fontFamily:"sans-serif",textDecoration:"none",whiteSpace:"nowrap",cursor:"pointer",transition:"all 0.15s",flexShrink:0}}
               onMouseOver={e=>{e.currentTarget.style.borderColor="rgba(108,99,255,0.95)";e.currentTarget.style.color="#c9c2ff";e.currentTarget.style.background="rgba(108,99,255,0.22)";}}
@@ -3548,7 +3067,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
             {phase===2&&stage2Results&&<button onClick={triggerPrint} style={{padding:"6px 14px",background:"rgba(108,99,255,0.2)",border:"1.5px solid rgba(108,99,255,0.5)",borderRadius:"8px",color:"#a89fff",fontSize:"13px",fontWeight:800,cursor:"pointer",fontFamily:"sans-serif",display:"flex",alignItems:"center",gap:"6px",whiteSpace:"nowrap"}}>
               <span style={{fontSize:"15px"}}>⬇</span><span className="hide-mobile">Download</span> Report
             </button>}
-            {/* ── feedback v1 — ⚑ report + ? help ── */}
             {phase===2&&stage2Results&&<button onClick={()=>setShowReport(true)} title="Something wrong with this marking? Report it — your marking record goes with it"
               style={{padding:"6px 14px",background:"rgba(255,109,0,0.12)",border:"1.5px solid rgba(255,109,0,0.45)",borderRadius:"8px",color:"#ffab6d",fontSize:"13px",fontWeight:800,cursor:"pointer",fontFamily:"sans-serif",display:"flex",alignItems:"center",gap:"6px",whiteSpace:"nowrap"}}>
               <span style={{fontSize:"15px",color:"#ff3b30"}}>⚑</span><span className="hide-mobile">Report a</span> Problem
@@ -3559,7 +3077,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
         </div>
       </div>
 
-      {/* ── feedback v1 — Help panel: flat single-layer list, deliberately not a chatbot ── */}
       {showHelp && (
         <div onClick={()=>setShowHelp(false)} style={{position:"fixed",inset:0,background:"rgba(4,8,16,0.78)",zIndex:400,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"56px 14px 20px",overflowY:"auto"}}>
           <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:"560px",background:"#0b1424",border:"1.5px solid rgba(201,168,76,0.4)",borderRadius:"14px",padding:"20px 22px",fontFamily:"sans-serif"}}>
@@ -3578,7 +3095,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
         </div>
       )}
 
-      {/* ── feedback v1 — Report a problem with this marking ── */}
       {showReport && (
         <div onClick={()=>setShowReport(false)} style={{position:"fixed",inset:0,background:"rgba(4,8,16,0.78)",zIndex:400,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"56px 14px 20px",overflowY:"auto"}}>
           <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:"520px",background:"#0b1424",border:"1.5px solid rgba(255,109,0,0.45)",borderRadius:"14px",padding:"20px 22px",fontFamily:"sans-serif"}}>
@@ -3621,7 +3137,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
 
       <div style={{maxWidth:"860px",margin:"0 auto",padding:mobileView?"16px 10px":"28px 18px"}}>
 
-        {/* ── PHASE 0: UPLOAD ── */}
         {phase===0&&(
           <div>
             
@@ -3629,21 +3144,18 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               <h1 style={{fontSize:"26px",margin:"0 0 8px",color:"#f0e6c8",fontWeight:700}}>Check Your Answer</h1>
             </div>
 
-            {/* v3.1: config-driven notice (config.noticeBanner) — currently used by Visual Arts to announce the recalibration */}
             {config.noticeBanner&&
               <div style={{margin:"0 0 20px",background:"rgba(212,175,55,0.10)",border:"1.5px solid rgba(212,175,55,0.55)",borderRadius:"12px",padding:"13px 16px",color:"#e8eaf0",fontSize:"14px",fontFamily:"sans-serif",lineHeight:"1.55",boxSizing:"border-box"}}>
                 {config.noticeBanner}
               </div>}
 
-            {/* ── Mobile-only MC Coach button — hidden once a question is loaded ── */}
             {mobileView&&!pageImg&&config.hasMC!==false&&(
-              <a href={`https://allawrance.github.io/cube-app/app/mc-sa-coach.html?subject=${config.subjectCode}${config.studentClass ? '&class=' + config.studentClass : ''}`} target="_blank" rel="noopener noreferrer"
+              <a href={`mc-sa-coach.html?subject=${config.subjectCode}${config.studentClass ? '&class=' + config.studentClass : ''}`} target="_blank" rel="noopener noreferrer"
                 style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"10px",width:"100%",padding:"13px 16px",marginBottom:"18px",background:"rgba(108,99,255,0.14)",border:"1.5px solid rgba(108,99,255,0.5)",borderRadius:"12px",color:"#a89fff",fontSize:"15px",fontWeight:900,fontFamily:"sans-serif",textDecoration:"none",letterSpacing:"0.5px",boxSizing:"border-box"}}>
                 🎯 Multiple Choice Coach
               </a>
             )}
 
-            {/* ── Student name field ── */}
             <div style={{marginBottom:"20px"}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"8px"}}>
                 <div style={{fontSize:"14px",color:"#e8eaf0",fontFamily:"sans-serif",fontWeight:700,letterSpacing:"0.5px"}}>{(()=>{const p=studentName.trim().split(/\s+/).filter(Boolean); return p.length>=2&&p[p.length-1].length===1 ? "Your name" : "Enter your FIRST name and 1st INITIAL of surname";})()}</div>
@@ -3665,7 +3177,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               {(()=>{const p=studentName.trim().split(/\s+/).filter(Boolean); if(!studentName.trim()) return null; if(p.length<2) return <div style={{fontSize:"12px",color:"#e57373",fontFamily:"sans-serif",marginTop:"5px"}}>⚠ Please enter your first name AND the first initial of your surname — e.g. Sue W</div>; if(p[p.length-1].length>1) return <div style={{fontSize:"12px",color:"#e57373",fontFamily:"sans-serif",marginTop:"5px"}}>⚠ Only provide the first initial of your surname — e.g. Sue W, not Sue Wilson</div>; return null;})()}
             </div>
 
-            {/* Response-mode selector — only for subjects offering both modes (responseModes-v1.0) */}
             {availableModes.length>1&&!pageImg&&(()=>{
               const cards = [
                 { mode:"singlePage", icon:"📄", title:"Single page", desc:"Question and your handwritten answer together on one photo — short answers." },
@@ -3685,9 +3196,8 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               </div>;
             })()}
 
-            {/* Single upload zone — hidden once photo selected, or until a mode is chosen */}
             {(()=>{
-              if (availableModes.length>1 && !responseMode) return null; // must pick a mode first
+              if (availableModes.length>1 && !responseMode) return null;
               const p = studentName.trim().split(/\s+/).filter(Boolean);
               const nameValid = p.length >= 2 && p[p.length-1].length === 1;
               const handleUploadClick = () => {
@@ -3717,7 +3227,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 {nameValid&&<_2f96cd when={mobileView} label={"📌 Photo tips — orientation, iPhone & PDF"}><div style={{marginTop:mobileView?"4px":"16px",padding:"14px",background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:"12px"}}>
                   <div style={{fontSize:"13px",color:"#c8d8e8",fontFamily:"sans-serif",fontWeight:700,marginBottom:"12px",textAlign:"center",letterSpacing:"0.5px"}}>📐 Photo orientation matters — make sure your text is upright</div>
                   <div style={{display:"flex",justifyContent:"center",gap:"24px",alignItems:"flex-start"}}>
-                    {/* CORRECT — vertical */}
                     <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:"8px"}}>
                       <div style={{position:"relative",display:"inline-block"}}>
                         <svg width="72" height="96" viewBox="0 0 72 96" xmlns="http://www.w3.org/2000/svg">
@@ -3734,7 +3243,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                       <div style={{fontSize:"12px",color:"#4caf50",fontFamily:"sans-serif",fontWeight:700}}>✔ Correct</div>
                       <div style={{fontSize:"11px",color:"#9aabb8",fontFamily:"sans-serif",textAlign:"center",maxWidth:"80px",lineHeight:"1.4"}}>Text reads normally</div>
                     </div>
-                    {/* INCORRECT — rotated 90° */}
                     <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:"8px"}}>
                       <div style={{position:"relative",display:"inline-block"}}>
                         <svg width="96" height="72" viewBox="0 0 96 72" xmlns="http://www.w3.org/2000/svg">
@@ -3762,7 +3270,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
 
             {pageImg&&<button onClick={cancelAndReset} style={{width:"100%",padding:"10px",background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:"10px",color:"#e8eaf0",fontSize:"13px",cursor:"pointer",marginBottom:"12px",fontFamily:"sans-serif"}}>✕ Choose a different photo</button>}
 
-            {/* Aural year + question selector (auralVariant-v1.0) — fixed lists from config.aural, independent of the page scan */}
             {auralPrompts&&pageImg&&<div style={{marginBottom:"16px"}}>
               <div style={{fontSize:"15px",color:"#e8eaf0",fontFamily:"sans-serif",fontWeight:700,marginBottom:"4px",letterSpacing:"0.5px"}}>Which exam year is this question from?</div>
               <div style={{fontSize:"12px",color:"#7a9ab8",fontFamily:"sans-serif",marginBottom:"10px"}}>Only papers with verified NESA excerpt notes can be marked.</div>
@@ -3786,7 +3293,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               </div>
             </div>}
 
-            {/* Question number selector */}
             {!auralPrompts&&pageImg&&<div style={{marginBottom:"16px"}}>
               <div style={{fontSize:"15px",color:"#e8eaf0",fontFamily:"sans-serif",fontWeight:700,marginBottom:"4px",letterSpacing:"0.5px"}}>Which question do you want analysed? (one question at a time)</div>
               <div style={{fontSize:"12px",color:"#7a9ab8",fontFamily:"sans-serif",marginBottom:"10px"}}>If a question has parts, pick the exact part — e.g. <strong>23(b)</strong>, not just (b).</div>
@@ -3813,7 +3319,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                   onClick={()=>{ if(!nameValid){setError("Enter your name first.");return;} if(responseImgs.length>=respPagesMax){setError("Maximum "+respPagesMax+" response pages.");return;} respFileRef.current.click(); }}
                   onDragOver={e=>{e.preventDefault();e.stopPropagation();setDragOver(true);}}
                   onDragLeave={e=>{e.preventDefault();setDragOver(false);}}
-                  onDrop={e=>{e.preventDefault();e.stopPropagation();setDragOver(false);Array.from(e.dataTransfer.files||[]).forEach(f=>addResponsePage(f));}}
+                  onDrop={e=>{e.preventDefault();e.stopPropagation();setDragOver(false);queueResponsePages(Array.from(e.dataTransfer.files||[]));}}
                   style={{border:`2px dashed ${dragOver?"#c9a84c":"rgba(201,168,76,0.4)"}`,borderRadius:"16px",padding:"22px 18px",textAlign:"center",cursor:"pointer",background:dragOver?"rgba(201,168,76,0.08)":"rgba(201,168,76,0.03)",transition:"all 0.2s",marginBottom:"12px"}}>
                   <div style={{fontSize:"34px",marginBottom:"8px"}}>📝</div>
                   <div style={{fontSize:"15px",color:gold,fontWeight:700,fontFamily:"sans-serif",marginBottom:"4px"}}>{vaPrompts?"Add your response pages":"Add pages (optional)"}</div>
@@ -3879,13 +3385,9 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
           </div>
         )}
 
-        {/* ── PHASE 2: RESULTS ── */}
         {phase===2&&results&&(()=>{
           const { phase1_cube: c, phase2_plan: p, phase3_analysis: _a0 } = results;
-          // Use Stage 2 results when available (separate call), fall back to combined call result
-          // a is undefined until Stage 2 runs — all a-references must be guarded
           const a = stage2Results || _a0 || null;
-          // ── normalise: support both new array schema and old single-object schema ──
           const dirs = c.directives?.length ? c.directives : c.directive ? [c.directive] : [];
           const kwds = c.syllabusKeywords?.length ? c.syllabusKeywords : c.syllabusMatch ? [c.syllabusMatch] : [];
           const primaryDir = dirs.find(d=>d.isPrimary) || dirs[0] || {};
@@ -3895,15 +3397,12 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
           const isAssessEval = ["assess","evaluate","critically evaluate"].includes(verbType);
           const isVisualArts = a?.specialCheck?.type === "visualarts";
           const marksKnown = c.marks !== null && c.marks !== undefined;
-          // Derive causal applicable client-side from directive tier — do NOT trust Sonnet's value
           const causalDirWordR = dirs.length ? (dirs.find(d=>d.isPrimary)||dirs[0])?.word?.toLowerCase().trim()||"" : "";
           const causalDirObjR  = config.directiveTiers[causalDirWordR] || config.directiveTiers[causalDirWordR.replace("critically ","")];
           const causalApplicable = causalAppFromAllDirs(dirs, config.subjectCode, config, causalDirObjR ? (causalDirObjR.tier === 3 || causalDirObjR.tier === 4) : (a ? (a.rubric?.causalConnectives?.applicable !== false) : true));
-          // Derive modality applicable from directive — do not trust Sonnet's value
           const dirWordR = dirs.length ? (dirs.find(d=>d.isPrimary)||dirs[0])?.word?.toLowerCase().trim()||"" : "";
           const dirObjR  = config.directiveTiers[dirWordR] || config.directiveTiers[dirWordR.replace("critically ","")] || config.directiveTiers[verbType] || config.directiveTiers[verbType?.replace("critically ","")];
           const modalityApplicable = dirObjR ? (dirObjR.modality === "required" || dirObjR.modality === "optional") : ["assess","evaluate","critically evaluate"].includes(verbType) ? true : (a ? a.rubric?.modality?.applicable === true : false);
-          // Calculate dimMaxR BEFORE score so totalScore can apply per-dimension caps — prevents score > maxScore
           const dimMaxR = (c.marks != null && c.marks !== "") ? (c.marks <= 2 ? 2 : c.marks <= 4 ? 3 : c.marks <= 6 ? 4 : 5) : 3;
           const isProcR = _37f8a2(a);
           const isInvR = isInvestigationResult(a);
@@ -3919,19 +3418,15 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 { label:"Modality",                data:a?.rubric?.modality,          applicable:modalityApplicable },
                 { label:"Logical Flow & Cohesion", data:a?.rubric?.logicalFlow,       applicable:true },
               ];
-          // eestask-v1.0: EES gate once — strip, rubric XP column, feedback count (null off-EES)
           const rawAwdEES = marksKnown ? Math.min(Math.round((Math.min(score,maxScore)/maxScore)*c.marks), c.marks) : null;
           const eesGateR  = eesTaskGate(isSciTaskSubject(config.subjectCode), a, c.marks, rawAwdEES, sciGateOpts(config.subjectCode));
-          const sciFbR    = (!eesGateR && isSciLenient(config.subjectCode)) ? eesTaskGate(true, a, c.marks, rawAwdEES, { lenient: true, feedback: true }) : null;   // scitask-v1.1: display only
+          const sciFbR    = (!eesGateR && isSciLenient(config.subjectCode)) ? eesTaskGate(true, a, c.marks, rawAwdEES, { lenient: true, feedback: true }) : null;
           const xpScaleR  = eesGateR ? eesGateR.xpScale : null;
           const band = marksKnown ? null : _2c7e13(score, maxScore);
 
           return <div>
-            {/* ── ORDER: 1) Question bar  2) _f3a294 nav  3) Tab content — DO NOT REORDER ── */}
-            {/* ── Question summary bar — collapsed behind a tap on mobile ── */}
             <_2f96cd when={mobileView} label={"Q"+(questionNumber||"?")+(c.marks!=null&&c.marks!==""?(" · "+c.marks+" marks"):"")+" — view question"}>
             <div style={{background:"rgba(255,255,255,0.04)",borderRadius:"12px",padding:"14px 18px",marginBottom:"20px",border:"1px solid rgba(201,168,76,0.2)"}}>
-              {/* Metadata row */}
               <div style={{display:"flex",gap:"10px",flexWrap:"wrap",alignItems:"center",marginBottom:"10px"}}>
                 {dirs.map((dv,i)=>(
                   <div key={i} style={{display:"inline-block",border:"2.5px solid #c0392b",borderRadius:"50%",padding:"2px 10px",color:"#c0392b",fontWeight:900,fontSize:"13px"}}>{dv.word}</div>
@@ -3947,16 +3442,13 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
             </div>
             </_2f96cd>
 
-            {/* ── Results strip — only shown after Stage 2 marking ── */}
             {stage2Results&&(()=>{
               const rawAwd = marksKnown
                 ? Math.min(Math.round((Math.min(score,maxScore)/maxScore)*c.marks), c.marks)
                 : null;
-              // covgate-v1.0: VA-only coverage cap
               const covGate = vaCoverageGate(isVisualArts, a, c.marks, rawAwd);
               const invGate = investigationGate(isInvR, a, c.marks, rawAwd);
               const dirGate = directiveCoverageGate(a, c.marks, rawAwd, config);
-              // mhist-argstructure-v1.0: same clamp as the report, same order.
               const argGate = mhistStructureGate(String(config.subjectCode||"").toUpperCase()==="MHIST", a, c.marks, rawAwd);
               const awardedMark = finalMarkFromGates({ cov:covGate, inv:invGate, dir:dirGate, arg:argGate, ees:eesGateR }, rawAwd);
               const totalXP = (cubeXP||0) + (annoXP||0) + (writeXP||0);
@@ -3972,7 +3464,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                   borderRadius:"12px",padding:"12px 20px",marginBottom:"20px",
                   fontFamily:"sans-serif",
                 }}>
-                  {/* Left: mark + band + directive */}
                   <div style={{display:"flex",alignItems:"center",gap:"20px",flexWrap:"wrap"}}>
                     {marksKnown && awardedMark !== null && (
                       <div style={{textAlign:"center"}}>
@@ -3989,7 +3480,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                       </div>
                     )}
                     {!mobileView&&<div style={{width:"1px",height:"36px",background:"rgba(255,255,255,0.1)"}}/>}
-                    {/* XP breakdown — hidden on mobile; detail lives in the PLAN step */}
                     {!mobileView&&[
                       {label:"CUBE XP", val:cubeXP,  color:"#64b5f6"},
                       {label:"Plan XP", val:annoXP,  color:"#ce93d8"},
@@ -4001,7 +3491,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                       </div>
                     ) : null)}
                   </div>
-                  {/* Right: Total XP */}
                   <div style={{
                     background:"linear-gradient(135deg,#1a4a8a,#0d2d5a)",
                     border:"1.5px solid rgba(100,181,246,0.4)",
@@ -4011,7 +3500,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                     <div style={{fontSize:"26px",fontWeight:900,color:"#c9a84c",lineHeight:1}}>⚡{totalXP}</div>
                   </div>
                 </div>
-                {/* covgate-v1.0: on-screen cap explanation */}
                 {covGate && (
                   <div style={{margin:"-10px 0 20px 0",background:"rgba(180,83,9,0.14)",border:"1.5px solid rgba(251,146,60,0.55)",borderLeft:"5px solid #fb923c",borderRadius:"10px",padding:"11px 16px",fontFamily:"sans-serif"}}>
                     <div style={{fontSize:"10px",fontWeight:800,letterSpacing:"1.2px",color:"#fdba74",textTransform:"uppercase",marginBottom:"4px"}}>Why this mark is capped</div>
@@ -4028,7 +3516,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                     </div>
                   </div>
                 )}
-                {/* eestask-v1.0: EES answer-the-question cap — on screen, ONLY when the gate lowered the mark */}
                 <EesTaskPanel gate={eesGateR || sciFbR} marks={c.marks} print={false}/>
               </>
               );
@@ -4044,7 +3531,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                   if(tab==="rank") fetchLeaderboard(lbPeriod, lbDirective);
                 }}/>}
 
-            {/* ═══ TAB: CUBE ═══ */}
             {activeTab==="cube"&&<div>
               <SectionTitle>STEP 2 — CUBE ANALYSIS</SectionTitle>
 
@@ -4056,7 +3542,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 mode="cube"
               />
 
-              {/* ── Mobile-only: syllabus points + where they came from ── */}
               {mobileView&&kwds.length>0&&(()=>{
                 const stemOf = w => { const f=String(w).toLowerCase().replace(/[^a-z0-9]/g," ").trim().split(/\s+/)[0]||""; return f.length>=5?f.slice(0,5):f; };
                 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -4099,7 +3584,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               })()}
 
               <_2f96cd when={mobileView} label="Full CUBE detail — C · U · B · E">
-              {/* Legend */}
               <div style={{display:"flex",gap:"16px",flexWrap:"wrap",marginBottom:"16px",padding:"10px 14px",background:"rgba(255,255,255,0.04)",borderRadius:"10px",border:"1px solid rgba(255,255,255,0.08)"}}>
                 {[
                   {color:"#c0392b", ch:"C", desc:"Directive verb(s)"},
@@ -4113,9 +3597,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 ))}
               </div>
 
-              {/* ── CUBE XP card — shows model CUBE max XP for question (Stage 1 only) ── */}
               {results&&!stage1Done&&<div style={{background:"linear-gradient(135deg,#0e0e2a,#141428)",border:"1.5px solid #6c63ff88",borderRadius:"12px",padding:"14px 18px",marginBottom:"14px",fontFamily:"sans-serif"}}>
-                {/* Sample answer max XP — student sees what is possible; their own XP scored in Stage 2 */}
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                   <div>
                     <div style={{fontSize:"12px",color:"#9aabb8",marginBottom:"2px"}}>Sample answer CUBE elements in question</div>
@@ -4128,12 +3610,10 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 </div>
               </div>}
 
-              {/* ── Upload + Ready buttons in CUBE tab ── */}
               {results&&!stage1Done&&<div style={{fontFamily:"sans-serif",marginBottom:"16px"}}>
                 <div style={{fontSize:"10px",color:"#666",marginBottom:"8px",fontStyle:"italic",textAlign:"center"}}>Attempt {iterCount} of Stage 1</div>
 
                 <button onClick={()=>{
-                  // Same as New Question — full reset then open file picker
                   setStage2Results(null); setStage1Done(false); setStage2Error(null);
                   setAnnoXP(null); setWriteXP(null); setCubeXP(null); setResults(null);
                   setIterCount(n=>n+1); setPhase(0); setPageImg(null); setPageB64(null);
@@ -4145,9 +3625,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 </button>
               </div>}
 
-              {/* ── Combined C U B card ── */}
               {(dirs.length>0||kwds.length>0||c.constraints?.length>0)&&<Card bg="rgba(255,255,255,0.03)" border="rgba(255,255,255,0.1)" style={{padding:"0",overflow:"hidden"}}>
-                {/* C — Directive */}
                 {dirs.length>0&&<div style={{padding:"14px 16px",borderBottom:kwds.length>0||c.constraints?.length>0?"1px solid rgba(192,57,43,0.2)":"none",background:"rgba(192,57,43,0.06)"}}>
                   <div style={{display:"flex",gap:"12px",alignItems:"flex-start"}}>
                     <div style={{background:"#c0392b",color:"white",borderRadius:"50%",width:"26px",height:"26px",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:"13px",flexShrink:0,marginTop:"2px"}}>C</div>
@@ -4170,9 +3648,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                     </div>
                   </div>
                 </div>}
-                {/* U — Syllabus keywords */}
                 {kwds.length>0&&(()=>{
-                  // Group keywords sharing the same dot-point sentence + module into ONE row.
                   const groups = []; const byKey = new Map();
                   kwds.forEach(kw => {
                     const sylText = kw.syllabusText || "";
@@ -4181,7 +3657,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                     const w = kw.word || kw.topicTitle || "";
                     if (w && !byKey.get(key).words.includes(w)) byKey.get(key).words.push(w);
                   });
-                  // Stem to ~5 chars so inflected forms match (preparation→prepar→"prepared"; presentation→presen→"presented").
                   const stemOf = w => { const f=String(w).toLowerCase().replace(/[^a-z0-9]/g," ").trim().split(/\s+/)[0]||""; return f.length>=5?f.slice(0,5):f; };
                   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
                   const underlineAll = (sylText, words) => {
@@ -4216,7 +3691,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                   </div>
                 </div>;
                 })()}
-                {/* B — Constraints */}
                 {c.constraints?.length>0&&<div style={{padding:"14px 16px",background:"rgba(46,125,50,0.06)"}}>
                   <div style={{display:"flex",gap:"12px",alignItems:"flex-start"}}>
                     <div style={{background:"#2e7d32",color:"white",borderRadius:"50%",width:"26px",height:"26px",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:900,fontSize:"13px",flexShrink:0,marginTop:"2px"}}>B</div>
@@ -4229,8 +3703,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                         </div>)}
                       </div>
                       {c.evidenceRequired&&(()=>{
-                        // Find the planning arrow whose targetWord matches evidence type
-                        // to show a content-rich hint rather than the raw type string
                         const arrows = results?.phase1_cube?.evidenceArrows ||
                                        stage2Results?.phase2_plan?.planningArrows || [];
                         const evArrow = arrows.find(a =>
@@ -4243,12 +3715,11 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                         const evTypeLabel = (c.evidenceType||"")
                           .replace(/_/g," ")
                           .replace(/\w/g, l=>l.toUpperCase());
-                        return null; // E card rendered separately below
+                        return null;
                       })()}
                     </div>
                   </div>
                 </div>}
-                {/* E — Evidence / Example inside combined card */}
                 {c.evidenceRequired&&(()=>{
                   const arrows = stage2Results?.phase2_plan?.planningArrows || [];
                   const evArrow = arrows.find(a =>
@@ -4281,7 +3752,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               </Card>}
               </_2f96cd>
 
-              {/* ── Now ready button at bottom of CUBE tab ── */}
               {results&&!stage1Done&&<div style={{fontFamily:"sans-serif",marginTop:"8px"}}>
                 <button onClick={()=>markFullAnswer()} style={{width:"100%",padding:"14px 18px",background:"linear-gradient(135deg,#6c63ff,#9c27b0)",color:"#fff",border:"none",borderRadius:"10px",fontSize:"16px",fontWeight:900,cursor:"pointer",fontFamily:"sans-serif",display:"block",textAlign:"center",boxShadow:"0 4px 14px rgba(108,99,255,0.4)",letterSpacing:"0.5px"}}>
                   {stage2Loading ? <span style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"10px"}}><span className="cube-spinner"></span>Marking your answer...</span> : "✍️ Now ready to have full answer marked"}
@@ -4290,18 +3760,15 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               </div>}
             </div>}
 
-            {/* ═══ TAB: PLAN ═══ */}
             {activeTab==="plan"&&<div>
               <SectionTitle>STEP 3 — ANSWER PLANNING</SectionTitle>
 
-              {/* ── Loading while Stage 2 running ── */}
               {stage2Loading&&<div style={{background:"linear-gradient(135deg,#0e1824,#0a1420)",border:"1.5px solid #6c63ff44",borderRadius:"12px",padding:"32px 20px",textAlign:"center",fontFamily:"sans-serif",marginBottom:"16px"}}>
                 <div style={{fontSize:"32px",marginBottom:"12px"}}><span className="cube-spinner"></span></div>
                 <div style={{fontSize:"16px",fontWeight:800,color:"#e8eaf0",marginBottom:"8px"}}>Marking your written response...</div>
                 <div style={{fontSize:"13px",color:"#9aabb8"}}>Reading your answer and checking your annotation ideas</div>
               </div>}
 
-              {/* ── Locked banner when Stage 2 not yet run ── */}
               {!stage2Results&&!stage2Loading&&<div style={{background:"linear-gradient(135deg,#0e1824,#0a1420)",border:"1.5px solid #6c63ff44",borderRadius:"12px",padding:"18px 20px",textAlign:"center",fontFamily:"sans-serif",marginBottom:"16px"}}>
                 <div style={{fontSize:"32px",marginBottom:"8px"}}>🔒</div>
                 <div style={{fontSize:"16px",fontWeight:800,color:"#e8eaf0",marginBottom:"6px"}}>Get your CUBE right first</div>
@@ -4309,14 +3776,11 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 <button onClick={()=>setActiveTab("cube")} style={{padding:"10px 24px",background:"linear-gradient(135deg,#c9a84c,#e8c96a)",color:"#040d18",border:"none",borderRadius:"10px",fontSize:"13px",fontWeight:900,cursor:"pointer",fontFamily:"sans-serif"}}>← Go to CUBE tab</button>
               </div>}
 
-              {/* SVG + all plan content — only shown after Stage 2 has run */}
               {stage2Results&&<div>
-              {/* ── Mobile-only: points scored at a glance ── */}
               {mobileView&&<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",background:"rgba(108,99,255,0.1)",border:"1px solid #6c63ff44",borderRadius:"10px",padding:"10px 14px",marginBottom:"12px",fontFamily:"sans-serif"}}>
                 <span style={{fontSize:"13px",fontWeight:800,color:"#e8eaf0"}}>⚡ CUBE + Annotation points</span>
                 <span style={{fontSize:"24px",fontWeight:900,color:"#a89fff"}}>{(cubeXP||0)+(annoXP||0)} XP</span>
               </div>}
-              {/* SVG plan paper — uses AI planning arrows from Stage 1 phase2_plan */}
               <_e701da
                 text={c.questionText}
                 directives={dirs}
@@ -4327,7 +3791,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               />
 
               <_2f96cd when={mobileView} label="Points detail & writing scaffold">
-              {/* ── Annotation XP + Stage 1 total (combined) ── */}
               {(()=>{
                 const maxCubeXP = (()=>{
                   const dirs = results?.phase1_cube?.directives?.length ? results.phase1_cube.directives : [];
@@ -4342,7 +3805,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 const annoItems = (stage2Results?.annotationCheck||[]).filter(a=>a&&a.idea&&a.idea.trim()).slice(0,6);
                 const usedItems = annoItems.filter(a=>a.used);
                 return <div style={{background:"linear-gradient(135deg,#0e0e2a,#141428)",border:`1.5px solid ${needsWork?"#ef535055":"#6c63ff55"}`,borderRadius:"12px",padding:"14px 16px",marginBottom:"10px",fontFamily:"sans-serif"}}>
-                  {/* Section 0: CUBE score — scored by Sonnet in Stage 2 */}
                   {cubeXP!==null&&<>
                     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"4px"}}>
                       <div style={{fontSize:"13px",fontWeight:900,color:"#c9a84c",textTransform:"uppercase",letterSpacing:"1px"}}>
@@ -4376,7 +3838,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                     <div style={{height:"1px",background:"rgba(108,99,255,0.2)",margin:"8px 0"}}/>
                   </>}
 
-                  {/* Section 1: Points for annotation presence — specific per idea */}
                   <div style={{marginBottom:"8px"}}>
                     <div style={{fontSize:"13px",fontWeight:800,color:"#c9a84c",textTransform:"uppercase",letterSpacing:"1px",marginBottom:"6px"}}>⚡ Points for ideas/annotations of question</div>
                     {annoItems.length > 0
@@ -4389,7 +3850,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                       : <div style={{fontSize:"11px",color:"#666",fontStyle:"italic"}}>No annotation ideas detected above/beside the question</div>
                     }
                   </div>
-                  {/* Section 2: Points for ideas used — specific per idea */}
                   <div style={{marginBottom:"8px"}}>
                     <div style={{fontSize:"13px",fontWeight:800,color:"#69f0ae",textTransform:"uppercase",letterSpacing:"1px",marginBottom:"6px"}}>⚡ Points where these ideas used in written response</div>
                     {annoItems.length > 0
@@ -4407,7 +3867,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                       : <div style={{fontSize:"11px",color:"#666",fontStyle:"italic"}}>No ideas to check</div>
                     }
                   </div>
-                  {/* Section 3: WHERE YOUR ANNOTATIONS HAVE BEEN USED — evidence from written response */}
                   {stage2Results?.annotationCheck?.length>0&&(()=>{
                     const checkItems = stage2Results.annotationCheck.slice(0,6);
                     const usedCount = checkItems.filter(a=>a.used).length;
@@ -4429,9 +3888,7 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                     </div>;
                   })()}
 
-                  {/* Divider */}
                   <div style={{height:"1px",background:"rgba(108,99,255,0.2)",margin:"8px 0"}}/>
-                  {/* Fix 3: Remove TRY AGAIN — replace with constructive message */}
                   <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                     <div style={{fontSize:"15px",color:needsWork?"#ef9a9a":"#e8eaf0",fontWeight:800}}>
                       {needsWork
@@ -4444,14 +3901,12 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 </div>;
               })()}
 
-              {/* Answer summary — from Stage 1 phase2_plan */}
               {stage2Results?.phase2_plan?.summary&&<Card bg="rgba(201,168,76,0.08)" border="rgba(201,168,76,0.3)">
                 <div style={{fontSize:"15px",color:"#f0e6c8",lineHeight:"1.6"}}>
                   <strong style={{color:gold}}>In short: </strong>{stage2Results.phase2_plan.summary}
                 </div>
               </Card>}
 
-              {/* Writing scaffold — from Stage 1 phase2_plan */}
               {stage2Results?.phase2_plan?.writingScaffold&&<Card bg="rgba(33,150,243,0.06)" border="rgba(33,150,243,0.25)">
                 <SectionTitle color="#ffffff">WRITING SCAFFOLD</SectionTitle>
                 {["step1","step2","step3","step4"].filter(k=>stage2Results.phase2_plan.writingScaffold[k]).map((k,i)=>(
@@ -4463,11 +3918,10 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               </Card>}
               </_2f96cd>
 
-              </div>}{/* end stage2Results gate */}
+              </div>}
 
             </div>}
 
-            {/* ═══ TAB: SCRIPT ═══ */}
             {activeTab==="script"&&<div>
               {stage2Loading&&<div style={{background:"linear-gradient(135deg,#0e1824,#0a1420)",border:"1.5px solid #6c63ff44",borderRadius:"12px",padding:"32px 20px",textAlign:"center",fontFamily:"sans-serif",marginBottom:"16px"}}>
                 <div style={{fontSize:"32px",marginBottom:"12px"}}><span className="cube-spinner"></span></div>
@@ -4495,13 +3949,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 </div>
               </_e3ea66>
 
-              {/* Photo below the typed response — annotation detail moved to Plan tab.
-                  allPagesShown-v1.0: show PAGE 1 (question page + start of the answer) PLUS
-                  every response page, numbered and lazy-loaded, so the student sees EVERY
-                  page they submitted — not just the continuation pages. Display-only: images
-                  are already in memory (no extra network or marking cost); loading="lazy"
-                  stops off-screen pages decoding until they are scrolled into view, which
-                  keeps memory flat even at the maximum page count. */}
               {(() => {
                 const allPages = [pageB64, ...responseB64s].filter(Boolean);
                 if (!allPages.length) return null;
@@ -4519,7 +3966,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
             </div>}
             </div>}
 
-            {/* ═══ TAB: RUBRIC ═══ */}
             {activeTab==="rubric"&&<div>
               {stage2Loading&&<div style={{background:"linear-gradient(135deg,#0e1824,#0a1420)",border:"1.5px solid #6c63ff44",borderRadius:"12px",padding:"32px 20px",textAlign:"center",fontFamily:"sans-serif",marginBottom:"16px"}}>
                 <div style={{fontSize:"32px",marginBottom:"12px"}}><span className="cube-spinner"></span></div>
@@ -4558,12 +4004,10 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 </table>
               </Card>}
 
-              {/* eestask-v1.0: why the XP column is lower than the scores (EES gate only) */}
               {eesGateR && <div style={{background:"rgba(180,83,9,0.12)",border:"1px solid rgba(251,146,60,0.45)",borderRadius:"10px",padding:"10px 14px",marginBottom:"12px",fontFamily:"sans-serif",fontSize:"12.5px",color:"#fde8d0",lineHeight:"1.55"}}>
                 Your literacy <strong>scores</strong> are shown as marked. Your <strong>XP</strong> is reduced because the response {eesGateR.missing ? "does not yet answer the question — answer the question first" : "contains a science error — fix the science"}, then these writing skills earn full XP.
               </div>}
 
-              {/* ── XP summary strip ── */}
               <div style={{background:"rgba(108,99,255,0.08)",border:"1px solid #6c63ff33",borderRadius:"12px",padding:"14px 18px",marginBottom:"14px",fontFamily:"sans-serif"}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"6px"}}>
                   <div style={{fontSize:"15px",fontWeight:800,color:"#69f0ae"}}>⚡ Written analysis &nbsp;&nbsp;<span style={{fontSize:"22px"}}>{eesGateR ? (writeXP||0) : Math.min(score,maxScore)}</span> / {maxScore} XP{c.marks&&c.marks<=4?<span style={{fontSize:"11px",color:"#9aabb8",marginLeft:"8px",fontWeight:400}}>({c.marks}-mark question)</span>:null}</div>
@@ -4574,7 +4018,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 </div>
               </div>
 
-              {/* Detected features */}
               <_2f96cd when={mobileView} label="Connectives & noun groups found">
               <div style={{display:"grid",gridTemplateColumns:mobileView?"1fr":`${causalApplicable?"1fr ":""}1fr`,gap:"12px",marginTop:"4px"}}>
                 {causalApplicable&&<Card bg="rgba(123,31,162,0.08)" border="rgba(123,31,162,0.3)">
@@ -4609,7 +4052,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
             </div>}
             </div>}
 
-            {/* ═══ TAB: FEEDBACK ═══ */}
             {activeTab==="feedback"&&<div>
               {stage2Loading&&<div style={{background:"linear-gradient(135deg,#0e1824,#0a1420)",border:"1.5px solid #6c63ff44",borderRadius:"12px",padding:"32px 20px",textAlign:"center",fontFamily:"sans-serif",marginBottom:"16px"}}>
                 <div style={{fontSize:"32px",marginBottom:"12px"}}><span className="cube-spinner"></span></div>
@@ -4625,10 +4067,8 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               {stage2Results&&<div>
               <SectionTitle>{mobileView?"STEP 6 — MISSION & FEEDBACK":"STEP 6 — MEDALS, MISSION & FEEDBACK"}</SectionTitle>
 
-              {/* ── 1. MEDALS + MISSION(S) — count driven by marks lost (build 2026-07-05) ── */}
               {(()=>{
                 const awdMarkRaw = marksKnown ? Math.min(Math.round((Math.min(score,maxScore)/maxScore)*c.marks), c.marks) : null;
-                // eestask-v1.0: an EES-capped response shows the missions its REAL mark earns (EES only).
                 const awdMark  = (eesGateR && awdMarkRaw !== null) ? eesGateR.cap : awdMarkRaw;
                 const marksLost = marksKnown ? (c.marks - awdMark) : null;
                 const plan     = getFeedbackPlan(marksLost);
@@ -4682,11 +4122,9 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 </Card>;
               })()}
 
-              {/* ── 4. Band 6 Model Answer (model sentence starter + generated) ── */}
               {a.specialCheck?.modelSentenceStarter&&<_2f96cd when={mobileView} label="💡 How to structure your answer">
               <Card bg="rgba(201,168,76,0.06)" border="rgba(201,168,76,0.3)">
 
-                {/* ── STEP 1: Structure Pattern ── */}
                 <SectionTitle color={gold}>💡 HOW TO STRUCTURE YOUR ANSWER</SectionTitle>
                 <div style={{fontSize:"13px",color:"#c8d8e8",fontFamily:"sans-serif",marginBottom:"10px",lineHeight:"1.5"}}>
                   This shows the <strong style={{color:"#f0d080"}}>sentence pattern</strong> a top student would use — the key words in <span style={{background:"#7b1fa2",color:"white",borderRadius:"3px",padding:"0 5px",fontSize:"11px",fontWeight:900}}>PURPLE</span> are the connectives that link your ideas. Use this as a template — replace the content with your own knowledge.
@@ -4708,7 +4146,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
               </_2f96cd>}
 
 
-              {/* ── Visual Arts interpretive check ── */}
               {isVisualArts&&a.specialCheck?.visualArtsCheck&&(()=>{
                 const v = a.specialCheck.visualArtsCheck;
                 const cov = a.specialCheck.coverageCheck || [];
@@ -4716,7 +4153,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                   [v.frameApplied, v.frameNamed ? ("Frame applied: " + v.frameNamed) : "Frame perspective applied"],
                   [v.conceptualFrameworkRelational, "Conceptual framework used relationally (artist \u21c4 artwork \u21c4 world \u21c4 audience)"],
                   [(v.namedArtworksEvidence||[]).length>0, "Specific named artists / artworks as evidence"],
-                  // covgate-v1.0 pairing: null = no stimulus supplied → grey N/A
                   [(v.usedStimulusPlates === null || v.usedStimulusPlates === undefined) ? null : v.usedStimulusPlates,
                    (v.usedStimulusPlates === null || v.usedStimulusPlates === undefined) ? "Stimulus plates / extracts — none supplied for this question" : "Stimulus plates / extracts referenced accurately"],
                   [v.synthesisSubjectMatterForm, "Synthesis of subject matter AND form"],
@@ -4748,7 +4184,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 </Card>;
               })()}
 
-              {/* ── 3. Special check (connectives / argument structure) ── */}
               {a.specialCheck?.type!=="none"&&!isVisualArts&&<Card bg={isExplain?"rgba(123,31,162,0.1)":"rgba(230,81,0,0.1)"} border={isExplain?"rgba(123,31,162,0.35)":"rgba(230,81,0,0.35)"}>
                 <SectionTitle color={isExplain?"#ce93d8":"#ffab91"}>{isExplain?"⚠️ EXPLAIN — CAUSAL CONNECTIVES":"⚠️ ASSESS/EVALUATE — ARGUMENT STRUCTURE"}</SectionTitle>
                 {isExplain&&a.specialCheck?.explainCheck&&(()=>{
@@ -4756,7 +4191,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                   const hasPreferred = ec.hasSO || ec.hasBECAUSE || ec.hasBUT;
                   const hasAccepted  = ec.acceptedConnectivesFound?.length > 0;
                   const hasAny = hasPreferred || hasAccepted;
-                  // Collect all connectives found (preferred + accepted) for display
                   const allFound = [
                     ...(ec.hasSO?["so"]:[]),
                     ...(ec.hasBECAUSE?["because"]:[]),
@@ -4764,12 +4198,10 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                     ...(ec.acceptedConnectivesFound||[])
                   ];
                   return <>
-                    {/* Cause-effect link check — always shown */}
                     <div style={{display:"flex",gap:"10px",alignItems:"center",marginBottom:"10px",fontSize:"13px",fontFamily:"sans-serif"}}>
                       <Tick ok={ec.causeEffectLinked}/><span style={{color:"#e8eaf0"}}>Cause linked to effect</span>
                     </div>
 
-                    {/* If any connectives found — show them positively */}
                     {hasAny && <div style={{background:"rgba(76,175,80,0.1)",border:"1px solid rgba(76,175,80,0.35)",borderRadius:"8px",padding:"10px 14px",marginBottom:"8px"}}>
                       <div style={{fontSize:"11px",color:"#81c784",fontWeight:800,letterSpacing:"1px",marginBottom:"8px",fontFamily:"sans-serif"}}>✅ CAUSAL CONNECTIVES USED</div>
                       <div style={{display:"flex",gap:"6px",flexWrap:"wrap",marginBottom:"8px"}}>
@@ -4783,19 +4215,16 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                           }}>{c}</span>;
                         })}
                       </div>
-                      {/* Tip: only show SO/BECAUSE/BUT nudge if they haven't already used them */}
                       {!hasPreferred && <div style={{fontSize:"12px",color:"#c9a84c",fontFamily:"sans-serif",fontStyle:"italic"}}>
                         Good use of causal connectives — also try SO / BECAUSE / BUT for maximum HSC impact.
                       </div>}
                     </div>}
 
-                    {/* If NO connectives at all */}
                     {!hasAny && <div style={{background:"rgba(244,67,54,0.08)",border:"1px solid rgba(244,67,54,0.3)",borderRadius:"8px",padding:"10px 14px",marginBottom:"8px"}}>
                       <div style={{fontSize:"13px",color:"#ff8a80",fontFamily:"sans-serif",fontWeight:600}}>❌ No causal connectives found</div>
                       <div style={{fontSize:"12px",color:"#e8eaf0",fontFamily:"sans-serif",marginTop:"4px"}}>Try using: <strong style={{color:"#ce93d8"}}>SO</strong>, <strong style={{color:"#ce93d8"}}>BECAUSE</strong>, <strong style={{color:"#ce93d8"}}>BUT</strong> — or alternatives like <em>therefore, thus, however, since, as a result</em></div>
                     </div>}
 
-                    {/* Key terms for explain questions too */}
                     {a.specialCheck?.keyTermDefinitions?.length>0&&<div style={{marginTop:"10px",background:"rgba(100,181,246,0.08)",border:"1px solid rgba(100,181,246,0.25)",borderRadius:"8px",padding:"10px 12px"}}>
                       <div style={{fontSize:"11px",color:"#64b5f6",fontWeight:800,letterSpacing:"1px",marginBottom:"6px",fontFamily:"sans-serif"}}>✅ DEFINE key terms in the question</div>
                       {a.specialCheck.keyTermDefinitions.map((t,i)=>(
@@ -4809,7 +4238,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                   </>;
                 })()}
                 {isAssessEval&&a.specialCheck?.assessEvalCheck&&<>
-                  {/* ── Define key terms — plain bullet row aligned with PRO/CON ── */}
                   <div style={{marginBottom:"8px"}}>
                     <div style={{display:"flex",gap:"10px",alignItems:"flex-start",fontSize:"13px",fontFamily:"sans-serif"}}>
                       <Tick ok={true}/>
@@ -4827,18 +4255,15 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                       </div>
                     </div>
                   </div>
-                  {/* ── PRO / CON rows ── */}
                   {[
                     [a.specialCheck.assessEvalCheck.hasPRO,"PRO / BENEFIT",a.specialCheck.assessEvalCheck.proText,a.specialCheck.assessEvalCheck.proStatus],
                     [a.specialCheck.assessEvalCheck.hasCON,"CON / LIMITATION",a.specialCheck.assessEvalCheck.conText,a.specialCheck.assessEvalCheck.conStatus],
                   ].map(([ok,label,quote,rawSt],i)=>{
-                    // scitask-v1.0: proStatus/conStatus (Worker v5.3) add "partial" = named, not developed. Older Workers → hasPRO/hasCON as before.
                     const st = ["met","partial","absent"].includes(String(rawSt||"").toLowerCase()) ? String(rawSt).toLowerCase() : (ok ? "met" : "absent");
                     return <div key={i} style={{marginBottom:"8px"}}>
                     <div style={{display:"flex",gap:"10px",alignItems:"center",fontSize:"13px",fontFamily:"sans-serif"}}>{st==="partial"?<span style={{fontSize:"16px"}}>🟡</span>:<Tick ok={st==="met"}/>}<span style={{color:"#e8eaf0",fontWeight:600}}>{label}</span>{st==="partial"&&<span style={{color:"#ffd27a",fontWeight:600}}>~ Partly: named, not developed</span>}</div>
                     {quote&&<div style={{marginLeft:"26px",color:"#ffccbc",fontSize:"15px",fontStyle:"italic",fontFamily:"sans-serif"}}>"{quote}"</div>}
                   </div>;})}
-                  {/* ── Combined judgement row: IS/IS NOT linked directly to arguments ── */}
                   <div style={{marginBottom:"8px"}}>
                     <div style={{display:"flex",gap:"10px",alignItems:"center",fontSize:"13px",fontFamily:"sans-serif",marginBottom:"4px"}}>
                       <Tick ok={a.specialCheck.assessEvalCheck.hasJudgement&&a.specialCheck.assessEvalCheck.judgementLinked}/>
@@ -4846,8 +4271,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                     </div>
                     {(()=>{
                       const ec = a.specialCheck.assessEvalCheck;
-                      // judgefix-v1.0 · 2026-12-20: use the Worker's own rewritten example when it gave one;
-                      // otherwise build a clean one: whole words only, no doubled "despite", no "it So ...".
                       const clip = (t)=>{ if(!t) return null; let x=String(t).split("...")[0].trim();
                         if(x.length>140){ x=x.slice(0,140); x=x.slice(0,Math.max(x.lastIndexOf(" "),40)); }
                         return x.replace(/[\s.,;:!?]+$/,""); };
@@ -4876,7 +4299,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                   <div style={{marginTop:"8px",color:"#ffccbc",fontSize:"13px",fontFamily:"sans-serif",lineHeight:"1.6"}}>{a.specialCheck.assessEvalCheck.comment}</div>
                 </>}
               </Card>}
-              {/* ── Band 6 example — at very bottom so student reviews their work first ── */}
               <div style={{marginTop:"8px",paddingTop:"16px",borderTop:"1px solid rgba(255,255,255,0.06)"}}>
                 {!modelAnswer&&<>
                   <div style={{fontSize:"12px",color:"#9aabb8",fontFamily:"sans-serif",lineHeight:"1.5",marginBottom:"10px",textAlign:"center"}}>
@@ -4901,11 +4323,9 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
             </div>}
             </div>}
 
-            {/* ═══ TAB: RANK (Step 7) ═══ */}
             {activeTab==="rank"&&<div>
               <SectionTitle>🏆 LEADERBOARD</SectionTitle>
 
-              {/* Period + Directive filters */}
               <div style={{display:"flex",gap:"8px",marginBottom:"10px",flexWrap:"wrap"}}>
                 {["week","alltime","improved"].map(p=>(
                   <button key={p} onClick={()=>{ setLbPeriod(p); fetchLeaderboard(p, lbDirective); }}
@@ -4939,19 +4359,16 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 💡 <strong>{config.subjectCode} tip:</strong> {config.leaderboardTip}
               </div>}
 
-              {/* Loading */}
               {lbLoading&&<div style={{textAlign:"center",padding:"32px",color:"#9aabb8",fontFamily:"sans-serif"}}>
                 <div className="cube-spinner" style={{marginBottom:"12px"}}></div>
                 <div>Loading leaderboard...</div>
               </div>}
 
-              {/* Error */}
               {lbError&&!lbLoading&&<div style={{background:"rgba(244,67,54,0.08)",border:"1px solid rgba(244,67,54,0.4)",borderRadius:"10px",padding:"14px",marginBottom:"12px",fontFamily:"sans-serif"}}>
                 <div style={{color:"#ff8a80",fontSize:"13px",marginBottom:"8px"}}>{lbError}</div>
                 <button onClick={()=>fetchLeaderboard(lbPeriod,lbDirective)} style={{padding:"6px 16px",background:"rgba(244,67,54,0.2)",border:"1px solid rgba(244,67,54,0.4)",borderRadius:"8px",color:"#ff8a80",fontSize:"12px",cursor:"pointer",fontFamily:"sans-serif"}}>Retry</button>
               </div>}
 
-              {/* Leaderboard list */}
               {leaderboard&&!lbLoading&&(()=>{
                 const board = lbPeriod==="improved"
                   ? (leaderboard.leaderboard||[])
@@ -4959,7 +4376,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                 const me = _612d25(studentName.trim()||"");
 
                 return <div>
-                  {/* Podium — top 3 */}
                   {board.length>=3&&<div style={{display:"flex",alignItems:"flex-end",justifyContent:"center",gap:"10px",marginBottom:"18px",paddingBottom:"4px"}}>
                     {[board[1],board[0],board[2]].map((p,pi)=>{
                       const sizes   = [52,64,42];
@@ -4986,7 +4402,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                     })}
                   </div>}
 
-                  {/* Full list */}
                   {board.map((p,i)=>{
                     const isMe = p.student===me;
                     const initials = (p.student||"?").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
@@ -5024,7 +4439,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
                     No submissions yet for this filter. Be the first! 🚀
                   </div>}
 
-                  {/* Class stats */}
                   {leaderboard.classStats&&<div style={{marginTop:"14px",background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:"12px",padding:"12px 14px"}}>
                     <div style={{fontSize:"10px",color:"#9aabb8",textTransform:"uppercase",letterSpacing:"1px",fontWeight:700,marginBottom:"10px",fontFamily:"sans-serif"}}>📊 Class {lbPeriod==="week"?"This Week":"Stats"}</div>
                     <div style={{display:"flex",gap:"8px"}}>
@@ -5050,7 +4464,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
         })()}
       </div>
 
-      {/* ── PRINT REPORT PORTAL — hidden on screen, visible only when printing ── */}
       {phase===2&&stage2Results&&results&&(()=>{
         const { phase1_cube: cPr } = results;
         const aPr = stage2Results;
@@ -5098,11 +4511,6 @@ Return ONLY a JSON array of strings in the order they appear, e.g. ["22(a)","22(
 }
 
 
-// ─── APP SHELL — waits for config.json before rendering ──────────────────────
-// ─── ERROR BOUNDARY ───────────────────────────────────────────────────────────
-// Catches any render-time exception so a bad marking payload (e.g. a Chemistry
-// procedural-track result the display doesn't yet handle) shows a readable card
-// instead of a silent blank white screen. Permanent fix for "screen went blank".
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false, message: "" }; }
   static getDerivedStateFromError(err) {
@@ -5143,7 +4551,7 @@ function _eed5f4() {
       setConfigReady(true);
     }).catch(e => {
       setConfigError("Could not load config: " + e.message);
-      setConfigReady(true); // still render with defaults
+      setConfigReady(true);
     });
   }, []);
 

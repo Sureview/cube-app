@@ -283,7 +283,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
-    window.CUBE_BUILD = "v3.27 · 2026-12-24 · savedRows-v1.0";
+    window.CUBE_BUILD = "v3.28 · 2026-12-24 · feedbackMarks-v1.0";
 
     if (typeof pdfjsLib !== 'undefined') {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -1413,6 +1413,14 @@ const PRINTED = "end of (?:the )?(?:paper|exam(?:ination)?|test|section(?: [ivx]
 const PRINTED_BRACKETED = new RegExp("[ \\t]*[*_]*\\[\\s*(?:" + PRINTED + ")\\s*\\.?\\s*\\][*_]*", "gi");
 const PRINTED_BARE = /[ \t]*\b(?:(?:End of (?:Paper|Examination|Question \d+|Section [IVX]+)|END OF (?:PAPER|EXAMINATION|QUESTION \d+)|Question \d+ continues on page \d+|Do NOT write in this area|Office Use Only|BLANK PAGE)\b\.?|Question \d+ \(continued\))/g;
 const withoutPrinted = (t) => typeof t === "string" ? t.replace(PRINTED_BRACKETED, "").replace(PRINTED_BARE, "") : t;
+
+const PURPLE_WORDS = /\b(AS A RESULT|EVEN THOUGH|IN CONTRAST|DUE TO|IS NOT|BECAUSE|HOWEVER|ALTHOUGH|DESPITE|WHEREAS|WHILE|THEREFORE|CONSEQUENTLY|THUS|HENCE|SINCE|BUT|SO|IS)\b/;
+const checkAllMet = (sc, isExplain) => {
+  if (isExplain) { const e = sc && sc.explainCheck; return !!(e && e.causeEffectLinked && (e.hasSO || e.hasBECAUSE || e.hasBUT || (e.acceptedConnectivesFound || []).length)); }
+  const e = sc && sc.assessEvalCheck; if (!e) return false;
+  const met = (st, has) => ["met","partial","absent"].includes(String(st || "").toLowerCase()) ? String(st).toLowerCase() === "met" : !!has;
+  return !!(met(e.proStatus, e.hasPRO) && met(e.conStatus, e.hasCON) && e.hasJudgement && e.judgementLinked);
+};
 
 function _2f96cd({when, label, children, defaultOpen=false}) {
   const [open, setOpen] = useState(defaultOpen);
@@ -3938,8 +3946,8 @@ function _ac863f() {
                 </div>
                 <div style={{background:"rgba(255,255,255,0.93)",borderRadius:"12px",padding:"14px 16px",border:"1px solid rgba(201,168,76,0.35)",marginBottom:"6px"}}>
                   <div style={{fontSize:"14px",color:"#222",fontFamily:"'Georgia',serif",lineHeight:"1.9"}}>
-                    {a.specialCheck.modelSentenceStarter.split(/\b(SO|BECAUSE|BUT|HOWEVER|ALTHOUGH|DESPITE|IS NOT|IS)\b/).map((part,i)=>
-                      ["SO","BECAUSE","BUT","HOWEVER","ALTHOUGH","DESPITE","IS NOT","IS"].includes(part)
+                    {a.specialCheck.modelSentenceStarter.split(PURPLE_WORDS).map((part,i)=>
+                      i % 2
                         ?<span key={i} style={{background:"#7b1fa2",color:"white",borderRadius:"4px",padding:"1px 7px",fontWeight:900,fontFamily:"sans-serif",fontSize:"12px",margin:"0 2px"}}>{part}</span>
                         :<span key={i}>{part}</span>
                     )}
@@ -3992,7 +4000,7 @@ function _ac863f() {
               })()}
 
               {a.specialCheck?.type!=="none"&&!isVisualArts&&<Card bg={isExplain?"rgba(123,31,162,0.1)":"rgba(230,81,0,0.1)"} border={isExplain?"rgba(123,31,162,0.35)":"rgba(230,81,0,0.35)"}>
-                <SectionTitle color={isExplain?"#ce93d8":"#ffab91"}>{isExplain?"⚠️ EXPLAIN — CAUSAL CONNECTIVES":"⚠️ ASSESS/EVALUATE — ARGUMENT STRUCTURE"}</SectionTitle>
+                <SectionTitle color={isExplain?"#ce93d8":"#ffab91"}>{(checkAllMet(a.specialCheck, isExplain)?"✅":"⚠️")+(isExplain?" EXPLAIN — CAUSAL CONNECTIVES":" ASSESS/EVALUATE — ARGUMENT STRUCTURE")}</SectionTitle>
                 {isExplain&&a.specialCheck?.explainCheck&&(()=>{
                   const ec = a.specialCheck.explainCheck;
                   const hasPreferred = ec.hasSO || ec.hasBECAUSE || ec.hasBUT;

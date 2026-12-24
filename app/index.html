@@ -280,7 +280,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
-    window.CUBE_BUILD = "v3.24 · 2026-12-24 · keyFirst-v1.0";
+    window.CUBE_BUILD = "v3.25 · 2026-12-24 · kinderWords-v1.0";
 
     if (typeof pdfjsLib !== 'undefined') {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -743,6 +743,23 @@ const inQuestion = (term, questionText) => {
   return main.every(w => { const s = w.slice(0, Math.max(3, Math.min(5, w.length))); return q.some(x => x.startsWith(s)); });
 };
 const countedKeywords = (cube) => (cube?.syllabusKeywords || []).filter(k => inQuestion(k.word || k.topicTitle, cube.questionText));
+const rowComment = (data, dimMax) => {
+  const text = String((data && data.comment) || "");
+  if (!text || !((data.score || 0) >= dimMax)) return text;
+  const STRONGER = "To make this even stronger, ";
+  const lost  = "(?:it |this |the response )?(?:just |only )?(?:loses?|lost|losing|drops?|dropped|(?:minus|deducted|deduct|less) ?)\\s*(?:one|two|a|half a|1|2|½|some)?\\s*(?:single |possible |final |top )?(?:marks?|points?)\\b(?: here| only)?";
+  const other = "(?:not (?:quite )?(?:full|top) marks|(?:one|a|1) (?:mark|point) (?:is |was )?(?:lost|deducted|off)|(?:minor|small|slight) deduction|marks? (?:is |are |was |were )?(?:lost|deducted))";
+  const lead  = new RegExp("(^|[.;!?]\\s+|\\s[—–-]\\s+|,\\s+(?:but\\s+)?)(?:however,?\\s+|but\\s+|although\\s+)?(?:" + lost + "|" + other + ")\\s*(for|because|as|since|due to|:|—|–|-)\\s+(?:of\\s+)?([^.!?]*)([.!?]|$)", "gi");
+  return text.replace(lead, (_, before, link, why, end) => {
+    const w = why.trim();
+    let m, fix;
+    if ((m = w.match(/^not (?:yet |fully |always |consistently |explicitly |clearly )?(\w+ing)\b(.*)$/i))) fix = "work on " + m[1].toLowerCase() + m[2];
+    else if ((m = w.match(/^(?:lacking|missing|omitting|leaving out|(?:a |the )?(?:lack|absence|omission) of)\s+(.*)$/i))) fix = "add " + m[1];
+    else fix = "look at this: " + w;
+    const start = /^[,]|[—–-]\s+$/.test(before) ? ". " : before;
+    return start + STRONGER + fix + (end || ".");
+  });
+};
 const countedLimits   = (cube) => (cube?.constraints || []).filter(ct => inQuestion(ct.text, cube.questionText));
 
 const EES_TASK_ICON = { met: "✓", partial: "~", absent: "✗" };
@@ -1428,7 +1445,7 @@ function _4c78ef({label, data, applicable=true, dimMax=5, xp=0}) {
     </div>
     {open&&<div style={{padding:"0 14px 12px",fontSize:"12px",color:"#e8eaf0",lineHeight:"1.5"}}>
       {data?.evidence&&<div style={{marginBottom:"4px",color:"#c8d8e8",fontStyle:"italic"}}>"{data.evidence}"</div>}
-      {data?.comment}
+      {rowComment(data, dimMax)}
     </div>}
   </div>;
 }
@@ -1501,7 +1518,7 @@ function _b6a519({label, data, applicable=true, dimMax=5, xp=0}) {
     </td>
     <td style={{padding:"10px 14px",color:"#e8eaf0",fontSize:"12px",fontFamily:"sans-serif",lineHeight:"1.5",borderBottom:"1px solid rgba(255,255,255,0.06)"}}>
       {data?.evidence&&<div style={{marginBottom:"4px",color:"#c8d8e8",fontStyle:"italic"}}>"{data.evidence}"</div>}
-      {data?.comment}
+      {rowComment(data, dimMax)}
     </td>
   </tr>;
 }
@@ -1936,7 +1953,7 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
                   </td>
                   <td>
                     {row.data?.evidence && <div style={{fontStyle:"italic",color:"#444",marginBottom:"4px",fontSize:"12px"}}>"{row.data.evidence}"</div>}
-                    <div style={{color:"#222",fontSize:"12px",lineHeight:"1.5"}}>{row.data?.comment}</div>
+                    <div style={{color:"#222",fontSize:"12px",lineHeight:"1.5"}}>{rowComment(row.data, dimMaxR)}</div>
                   </td>
                 </tr>
               );
@@ -3347,9 +3364,9 @@ function _ac863f() {
                   <div style={{color:"#fde8d0",fontSize:"13px",lineHeight:"1.6"}}>
                     You are in {config.subjectName}. Marked here, the feedback and the mark would be wrong for another subject.
                   </div>
-                  {results.wrongSubject.code&&<a href={"?subject="+encodeURIComponent(results.wrongSubject.code)} style={{display:"inline-block",marginTop:"10px",padding:"9px 18px",background:"linear-gradient(135deg,#c9a84c,#e8c96a)",color:"#040d18",borderRadius:"8px",fontSize:"14px",fontWeight:900,textDecoration:"none"}}>Open {results.wrongSubject.name}</a>}
+                  {results.wrongSubject.code&&<a href={"?subject="+encodeURIComponent(results.wrongSubject.code)} style={{display:"block",marginTop:"12px",padding:"14px 18px",background:"linear-gradient(135deg,#c9a84c,#e8c96a)",color:"#040d18",borderRadius:"10px",fontSize:"16px",fontWeight:900,textDecoration:"none",textAlign:"center"}}>Open {results.wrongSubject.name}</a>}
                 </div>}
-                <button onClick={()=>markFullAnswer()} style={{width:"100%",padding:"14px 18px",background:"linear-gradient(135deg,#6c63ff,#9c27b0)",color:"#fff",border:"none",borderRadius:"10px",fontSize:"16px",fontWeight:900,cursor:"pointer",fontFamily:"sans-serif",display:"block",textAlign:"center",boxShadow:"0 4px 14px rgba(108,99,255,0.4)",letterSpacing:"0.5px"}}>
+                <button onClick={()=>markFullAnswer()} style={results.wrongSubject ? {display:"block",margin:"0 auto",padding:"8px 16px",background:"transparent",color:"#9aabb8",border:"1px solid rgba(154,171,184,0.45)",borderRadius:"8px",fontSize:"13px",fontWeight:600,cursor:"pointer",fontFamily:"sans-serif",textAlign:"center"} : {width:"100%",padding:"14px 18px",background:"linear-gradient(135deg,#6c63ff,#9c27b0)",color:"#fff",border:"none",borderRadius:"10px",fontSize:"16px",fontWeight:900,cursor:"pointer",fontFamily:"sans-serif",display:"block",textAlign:"center",boxShadow:"0 4px 14px rgba(108,99,255,0.4)",letterSpacing:"0.5px"}}>
                   {stage2Loading ? <span style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"10px"}}><span className="cube-spinner"></span>Marking your answer...</span> : results.wrongSubject ? `Mark it as ${config.subjectName} anyway` : "✍️ Now ready to have full answer marked"}
                 </button>
                 {stage2Error&&<div style={{background:"rgba(244,67,54,0.1)",border:"1px solid rgba(244,67,54,0.4)",borderRadius:"8px",padding:"10px 14px",color:"#ff8a80",marginTop:"8px",fontSize:"13px",fontFamily:"sans-serif"}}>{stage2Error}</div>}

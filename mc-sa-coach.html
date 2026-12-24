@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+/* build 2026-12-23 · hosting-v1.0 — question images now load from this site (../SUBJECT/questions/images/…) instead of allawrance.github.io, so they keep working when the pages move off GitHub. Nothing else changed. */
+/* build 2026-12-23 · codesV2-v1.0 — wallet add-on (../cube-wallet-plus.js: all-subject codes, 7-day transfer codes, My codes) and a "cube:code" listener so a private school's class code sets state.studentClass. The Worker (v5.9, CLASS_FROM_CODE) also sets the class on every log row. */
+/* build 2026-09-05 · ees-years-fix v2 — v1 (below) added mcYears back to EES but only listed 2025…2013, so the picker still had no pills for the 24 curated 2011/2012 old-syllabus questions added to CUBE_QUESTIONS_EES afterwards (211→235 total in KV). Extended EES mcYears to [2025…2013,2012,2011]; both years fall below syllabusFrom(2019) so they render under the existing "Relevant questions selected from previous syllabus" group automatically — no other logic change. No worker or KV change needed, front-end year-picker only. Prior: build 2026-09-05 · ees-years-fix v1 — EES SUBJECT_CONFIG was missing an explicit mcYears list, so subjectYears() fell back to the contiguous syllabusFrom(2019)…LATEST_HSC_YEAR(2025) range and silently hid the 71 curated 2013–2018 old-syllabus questions that were added to the CUBE_QUESTIONS_EES bank (211 total in the KV source file, only 140 selectable in the year picker). Added mcYears:[2025…2013] to EES (mirrors the ES/CF/HOSP/GEO pattern above) so all 13 years are selectable and 2013–2018 render under the "Relevant questions selected from previous syllabus" group per activeYearSet()'s existing sf-based split. No worker or KV change needed — this was a front-end year-picker bug only. Prior: build 2026-08-31 · wallet-v1.1 — each class is treated as its own credential. The wallet keyed one code per SUBJECT, so once any class code for a subject was held, ensure()/the deep-link auto-prompt found it via codeFor() and skipped the code prompt on a DIFFERENT class of the same subject — the class door-check never fired and the mismatch only surfaced later as a worker 403. Now codeFor()/recordFor() require the held code's class to match the page's ?class= when CLASS_GATE is on (fail-open when the page carries no class, so browse/whole-cohort are unaffected), put() keeps one entry per (subject,class) so sibling classes coexist, ensure() awaits the gate status before deciding, and the deep-link IIFE always defers to ensure() instead of the sync codeFor() short-circuit. Byte-identical when CLASS_GATE is off. Prior: build 2026-08-31 · classgate-v1.3 — per-class codes enforced at the code-entry door: validate() reads classGate from GET /access, and promptFor() refuses a class code whose class != the page's ?class= (only when the worker reports CLASS_GATE on; whole-cohort codes and pages with no class are exempt), showing "That code is for <CodeClass>, not <PageClass> — use your own class's code". The MC question bank is shared per subject, so class is gated at the door here rather than on /questions. Paired with worker classgate-v1.0 + Marking Coach v3.6. Prior: build 2026-08-31 · subjectgate-v1.2 — wrong-subject codes refused at the code-entry door (mirrors Marking Coach): validate() reads subjectName from GET /access; promptFor() rejects a class code whose canon(subject) != the page subject (staff/master exempt). ALSO countOnly prefetch distinguishes a 403 (access_code_wrong_subject / access_code_required) from an empty bank instead of showing "No questions yet". Paired with worker subjectgate-v1.0 + Marking Coach v3.5. Prior: build 2026-07-25 · feedback v1 — ⚑ Report-an-issue on every question card (visible while answering AND after reveal — answer-key disputes only surface after reveal): inline panel, never a modal, with a category dropdown (Wrong module allocation / Image wrong-missing-unreadable / Table lost its formatting — rows run together / Answer key wrong / Typo in question text / Duplicate question / Other) + optional 200-char note → POST WORKER_URL/log type:"FEEDBACK" tool:"MC" with questionId, subject logCode, year, source, currently-allocated module, student, class and build auto-attached, so the FEEDBACK-tab row + email identify the exact KV-bank entry with zero guesswork. Fire-and-forget (a failed send never interrupts practice); one report per question per page session via state.reportedQs (flag renders solid "Reported ✓" and locks). REQUIRES LogWebhook.gs v14.3 (FEEDBACK branch — tab auto-creates on first report). Prior: geo-modules v1 — GEO module pills set to the four Year-12 strands, numbered M1–M4 to match other subjects (M1 Global Sustainability / M2 Geographical Tools / M3 Rural & Urban Places / M4 Ecosystems & Global Biodiversity); replaces the incorrect 3-pill T1–T3 set. KV bank module field remapped GS.*→M1, GT.*→M2, RU.*→M3, EB.*→M4 (granular ref kept in syllabusRef). Prior: geo-syllabus-fix v1 — GEO syllabusFrom 2024→2025 (new Geography syllabus first examined HSC 2025, NOT 2024) + mcYears:[2025,2024,2023] added so the 2023/2024 bank years stay selectable and are flagged 'Previous syllabus' (2025 = current). Prior: geo v1 — Geography (GEO) added as MC-capable HSIE subject (SUBJECT_CONFIG hasMC:true, logCode Geo, syllabusFrom 2024 — new Geography syllabus first examined HSC 2024; modules T1 Ecosystems & Global Biodiversity / T2 Rural & Urban Places / T3 Global Sustainability; SUBJ_NORMALISE GEO/GEOGRAPHY; LB_SUBJ_MAP GEO→GEO). NOTE: MC tab shows empty until a CUBE_QUESTIONS_GEO KV bank exists AND the Worker maps GEO→CUBE_QUESTIONS_GEO (worker geo-mc-v1.0). sor2-fix v1 — SOR2 syllabusFrom 2019→2011 (SOR II 2009 syllabus, unchanged, first HSC 2011; 2019 wrongly flagged 2011-2018 as previous-syllabus). econ v1 — Economics (ECON) added as MC-capable HSIE subject (SUBJECT_CONFIG hasMC:true, logCode ECON, syllabusFrom 2011, modules T1 The Global Economy / T2 Australia's Place / T3 Economic Issues / T4 Economic Policies & Management; LB_SUBJ_MAP ECON→ECON; SUBJ_NORMALISE ECON/ECONOMICS). NOTE: MC tab shows empty until a CUBE_QUESTIONS_ECON KV bank exists. modh v1 — Modern History (MHIST) added as no-MC subject (SUBJECT_CONFIG hasMC:false, filtered out of MC dropdown like ANCH; SUBJ_NORMALISE MHIST/MODH/MODERNHIST/MODERNHISTORY). physics v1 — Physics (PHYS) added: SUBJECT_CONFIG entry (M5 Advanced Mechanics … M8 From the Universe to the Atom, hasMC, syllabusFrom 2019), SUBJ_NORMALISE PHYS/PHYSICS. class-leaderboard v1 retained (per-class board + webhook drift console line) */
+(function(){
+  var UA_MOBILE = /Android|iPhone|iPod|Windows Phone|Mobile/i.test(navigator.userAgent);
+  function isMob(){ return UA_MOBILE || window.innerWidth <= 640; }
+  function apply(){ document.documentElement.classList.toggle("mobile-ui", isMob()); }
+  apply();
+  window.addEventListener("resize", apply);
+})();
+</script>
+<title>MC & Short Answer Coach — CUBE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #080d18;
+  --surface:   #0d1520;
+  --surface2:  #111b2a;
+  --border:    rgba(255,255,255,0.08);
+  --text:      #e8eaf0;
+  --muted:     #f5e6a3;
+  --accent:    #c9a84c;
+  --accent2:   #4ecdc4;
+  --correct:   #2ecc71;
+  --wrong:     #e74c3c;
+  --purple:    #a89fff;
+  --orange:    #ff6d00;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─────────────────────────────── MODE SELECT SCREEN ─────────────────────── */
+.mode-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 100vh;
+  padding: 40px 20px 60px;
+}
+
+.mode-title {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.mode-headline {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(32px, 6vw, 52px);
+  color: var(--text);
+  text-align: center;
+  line-height: 1.1;
+  margin-bottom: 32px;
+}
+.mode-headline span { color: var(--accent); }
+
+/* Selectors row */
+.selectors-row {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  max-width: 580px;
+  margin-bottom: 20px;
+}
+.selector-group { flex: 1; }
+.selector-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.mode-select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 11px 14px 11px 40px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c9a84c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 12px center;
+}
+.mode-select:focus { border-color: var(--accent); }
+
+/* Module pills */
+.module-pills-wrap {
+  width: 100%;
+  max-width: 580px;
+  margin-bottom: 28px;
+}
+.module-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.module-pill {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.module-pill:hover { border-color: var(--accent); color: var(--accent); }
+.module-pill.active {
+  background: rgba(201,168,76,0.15);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Year pills — teal colour to distinguish from module pills */
+.year-pills-wrap {
+  width: 100%;
+  max-width: 580px;
+  margin-bottom: 20px;
+}
+.year-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.year-pill {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent2);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.year-pill:hover { border-color: var(--accent2); }
+.year-pill.active {
+  background: rgba(78,205,196,0.12);
+  border-color: var(--accent2);
+  color: var(--accent2);
+}
+/* Previous-syllabus year pills — amber + dashed to signal older syllabus */
+.year-pill.prev {
+  border-style: dashed;
+  border-color: rgba(201,140,58,0.7);
+  color: #c98c3a;
+}
+.year-pill.prev:hover { border-color: #e6a040; color: #e6a040; }
+.year-pill.prev.active {
+  background: #c98c3a;
+  border-color: #c98c3a;
+  border-style: solid;
+  color: #1a1a2e;
+  font-weight: 700;
+}
+
+.year-group-label {
+  width: 100%;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 10px 0 2px;
+}
+.year-note {
+  width: 100%;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 6px;
+  line-height: 1.4;
+}
+/* "Previous syllabus" chip on the question card */
+.q-chip-prev {
+  background: rgba(201,140,58,0.14);
+  color: #c98c3a;
+  border: 1px solid rgba(201,140,58,0.5);
+}
+
+/* Subject pills (multi-select, shown when no ?subject= param) */
+.subject-pills-wrap {
+  width: 100%;
+  max-width: 580px;
+  margin-bottom: 20px;
+}
+.subject-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.subject-pill {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b8a4ff;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.subject-pill:hover { border-color: #b8a4ff; }
+.subject-pill.active {
+  background: rgba(184,164,255,0.12);
+  border-color: #b8a4ff;
+  color: #b8a4ff;
+}
+
+/* Filter mode cards */
+.filter-mode-wrap {
+  width: 100%;
+  max-width: 580px;
+  margin-bottom: 24px;
+}
+.filter-mode-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+.filter-mode-card {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.filter-mode-card:hover { border-color: var(--accent); }
+.filter-mode-card.active {
+  background: rgba(201,168,76,0.12);
+  border-color: var(--accent);
+}
+.filter-mode-icon { font-size: 20px; margin-bottom: 5px; }
+.filter-mode-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+.filter-mode-desc {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.3;
+}
+.filter-mode-card.active .filter-mode-label { color: var(--accent); }
+.filter-mode-slow-notice {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 6px 10px;
+  background: rgba(201,168,76,0.06);
+  border: 1px solid rgba(201,168,76,0.15);
+  border-radius: 8px;
+  display: none;
+}
+.filter-mode-slow-notice.show { display: block; }
+
+/* Count hint */
+.count-hint {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 20px;
+  min-height: 20px;
+  text-align: center;
+}
+
+/* Start button */
+.btn-start {
+  background: linear-gradient(135deg, var(--accent), #e8c96a);
+  color: #040d18;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  padding: 14px 48px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: opacity 0.15s, transform 0.1s;
+}
+.btn-start:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-start:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.loading-msg {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 20px;
+  text-align: center;
+}
+
+/* ─────────────────────────────── SESSION HEADER ─────────────────────────── */
+.session-screen { display: none; flex-direction: column; min-height: 100vh; }
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 2px solid var(--accent);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.topbar-left { display: flex; align-items: center; gap: 14px; }
+.logo-badge {
+  background: var(--accent);
+  color: #040d18;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 3px;
+  padding: 4px 10px;
+  border-radius: 5px;
+}
+.topbar-title { font-size: 14px; font-weight: 700; color: var(--text); }
+.topbar-title small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip {
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: 20px;
+  padding: 4px 12px;
+}
+.chip-streak { color: var(--orange); background: rgba(255,109,0,0.12); border: 1px solid rgba(255,109,0,0.3); }
+.chip-xp     { color: var(--purple); background: rgba(168,159,255,0.12); border: 1px solid rgba(168,159,255,0.3); }
+.chip-module { color: var(--accent2); background: rgba(78,205,196,0.1); border: 1px solid rgba(78,205,196,0.3); font-family: 'DM Mono', monospace; font-size: 11px; }
+
+.btn-exit {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 20px;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-exit:hover { border-color: var(--wrong); color: var(--wrong); }
+
+/* ─────────────────────────────── MAIN LAYOUT ────────────────────────────── */
+.main-layout {
+  display: grid;
+  grid-template-columns: 1fr 240px;
+  gap: 20px;
+  padding: 20px;
+  flex: 1;
+}
+@media (max-width: 860px) {
+  .main-layout { grid-template-columns: 1fr; }
+  .side-panel { display: none; }
+}
+
+/* ─────────────────────────────── QUESTION CARD ─────────────────────────── */
+.q-card {
+  background: var(--surface);
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.q-header {
+  background: var(--surface2);
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.q-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.q-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-family: 'DM Mono', monospace;
+}
+.q-chip-num  { background: rgba(201,168,76,0.15); color: var(--accent); border: 1px solid rgba(201,168,76,0.3); }
+.q-chip-mod  { background: rgba(78,205,196,0.1); color: var(--accent2); border: 1px solid rgba(78,205,196,0.25); }
+.q-chip-topic { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--border); }
+.q-source { font-size: 11px; color: var(--muted); }
+
+.q-body { padding: 20px 18px; }
+
+/* Stimulus */
+.stimulus-box {
+  background: rgba(78,205,196,0.05);
+  border: 1px solid rgba(78,205,196,0.2);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+.stimulus-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--accent2);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  text-align: left;
+}
+.stimulus-img {
+  max-width: 100%;
+  max-height: 300px;
+  width: auto;
+  height: auto;
+  display: block;
+  margin: 8px auto 0;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  object-fit: contain;
+}
+.stimulus-img {
+  max-width: 100%;
+  max-height: 320px;
+  width: auto;
+  display: block;
+  margin: 8px auto 0;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  object-fit: contain;
+}
+
+/* ── Selector summary buttons (mobile dropdown-style sheets) ──────────────── */
+.selector-summary-btn { display: none; }
+.filter-summary {
+  width: 100%; max-width: 580px; margin: 2px 0 6px;
+  font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace;
+  text-align: center; letter-spacing: 0.3px; word-break: break-word;
+}
+.start-bar { width: 100%; max-width: 580px; text-align: center; }
+
+/* ── Mobile UI — applied via html.mobile-ui class (UA + width detection),
+     because inside the Google Sites iframe the window width is desktop-sized
+     on phones and width media queries never fire. ─────────────────────── */
+
+  /* Selector sheets: summary button visible; pill panel collapses like a dropdown */
+html.mobile-ui .selector-summary-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; box-sizing: border-box; margin-top: 8px;
+    background: var(--surface2); border: 1.5px solid var(--border); border-radius: 10px;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+    padding: 12px 14px; cursor: pointer; text-align: left;
+  }
+/* Touch devices keep :hover stuck after a tap, which made a de-selected pill still
+   look selected. Kill hover accents whenever the mobile UI is active. build mc-mobile v3 */
+html.mobile-ui .module-pill:hover,
+html.mobile-ui .year-pill:hover,
+html.mobile-ui .year-pill.prev:hover,
+html.mobile-ui .subject-pill:hover { border-color: var(--border); color: inherit; }
+html.mobile-ui .filter-mode-card:hover { border-color: var(--border); }
+html.mobile-ui .module-pill.active:hover { border-color: var(--accent); color: var(--accent); }
+html.mobile-ui .year-pill.active:hover { border-color: var(--accent2); }
+html.mobile-ui .year-pill.prev.active:hover { border-color: #c98c3a; background: #c98c3a; }
+html.mobile-ui .subject-pill.active:hover { border-color: #b8a4ff; }
+html.mobile-ui .selector-summary-btn .sel-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.mobile-ui .selector-summary-btn .arrow { color: var(--accent); font-size: 11px; flex-shrink: 0; }
+html.mobile-ui .sheet-wrap .module-pills, html.mobile-ui .sheet-wrap .year-pills, html.mobile-ui .sheet-wrap .subject-pills { display: none; }
+html.mobile-ui .sheet-wrap.open .module-pills, html.mobile-ui .sheet-wrap.open .year-pills, html.mobile-ui .sheet-wrap.open .subject-pills {
+    display: block; margin-top: 8px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px;
+    max-height: 300px; overflow-y: auto;
+  }
+  /* Pills become full-width checklist rows inside the sheet */
+html.mobile-ui .sheet-wrap .module-pill, html.mobile-ui .sheet-wrap .year-pill, html.mobile-ui .sheet-wrap .subject-pill {
+    display: flex; width: 100%; box-sizing: border-box; justify-content: space-between;
+    align-items: center; border-radius: 8px; padding: 11px 12px; font-size: 14px;
+    margin: 0 0 6px 0; white-space: normal; text-align: left;
+  }
+html.mobile-ui .sheet-wrap .module-pill::after, html.mobile-ui .sheet-wrap .year-pill::after, html.mobile-ui .sheet-wrap .subject-pill::after {
+    content: "○"; color: var(--muted); font-size: 14px; margin-left: 8px; flex-shrink: 0;
+  }
+html.mobile-ui .sheet-wrap .module-pill.active::after, html.mobile-ui .sheet-wrap .year-pill.active::after, html.mobile-ui .sheet-wrap .subject-pill.active::after {
+    content: "✓"; color: var(--accent); font-weight: 900;
+  }
+  /* Compact mode cards — icon + label only */
+html.mobile-ui .filter-mode-desc { display: none; }
+html.mobile-ui .filter-mode-cards { display: flex; gap: 8px; }
+html.mobile-ui .filter-mode-card { flex: 1; padding: 10px 4px; text-align: center; }
+html.mobile-ui .filter-mode-icon { font-size: 18px; margin-bottom: 2px; }
+html.mobile-ui .filter-mode-label { font-size: 12px; }
+  /* Sticky start bar */
+html.mobile-ui .start-bar {
+    position: sticky; bottom: 0; padding: 10px 0 14px; margin-top: 4px;
+    background: linear-gradient(180deg, transparent, var(--bg, #0d1117) 30%);
+    z-index: 50;
+  }
+html.mobile-ui .start-bar .btn-start { width: 100%; margin-top: 6px; }
+html.mobile-ui .topbar { padding: 8px 12px; }
+html.mobile-ui .topbar-title { font-size: 12px; }
+html.mobile-ui .topbar-title small { display: none; }
+html.mobile-ui .chip-module { display: none; }
+html.mobile-ui .logo-badge { font-size: 11px; padding: 3px 7px; }
+html.mobile-ui .btn-exit { padding: 4px 8px; font-size: 11px; }
+html.mobile-ui .main-layout { padding: 10px; gap: 10px; }
+html.mobile-ui .side-panel { display: none; }
+html.mobile-ui .q-body { padding: 14px 12px; }
+html.mobile-ui .q-stem { font-size: 15px; margin-bottom: 14px; }
+html.mobile-ui .option-btn { font-size: 14px; padding: 10px 12px; gap: 8px; }
+html.mobile-ui .option-label { font-size: 13px; }
+html.mobile-ui .stimulus-img { max-height: 220px; }
+html.mobile-ui .stimulus-box { padding: 10px; }
+html.mobile-ui .reflection-btns { flex-direction: column; }
+html.mobile-ui .ref-btn { width: 100%; text-align: center; padding: 10px; }
+html.mobile-ui .feedback-panel { font-size: 13px; }
+html.mobile-ui .mode-screen { padding: 24px 16px 40px; }
+html.mobile-ui .mode-headline { font-size: 28px; margin-bottom: 20px; }
+html.mobile-ui .module-pills { gap: 6px; }
+html.mobile-ui .module-pill { padding: 6px 10px; font-size: 12px; }
+html.mobile-ui .year-pills { gap: 6px; }
+html.mobile-ui .year-pill { padding: 5px 10px; font-size: 12px; }
+html.mobile-ui .btn-start { font-size: 15px; padding: 14px 24px; }
+html.mobile-ui .complete-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+
+
+.q-stem {
+  font-size: 17px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+  color: var(--text);
+}
+
+/* Options */
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--surface2);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  cursor: pointer;
+  text-align: left;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 16px;
+  color: var(--text);
+  transition: all 0.12s;
+  width: 100%;
+}
+.option-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(201,168,76,0.06); }
+.option-btn:disabled { cursor: default; }
+.option-btn.correct { border-color: var(--correct); background: rgba(46,204,113,0.08); color: var(--text); }
+.option-btn.wrong   { border-color: var(--wrong);   background: rgba(231,76,60,0.08);  color: var(--text); }
+.option-label {
+  font-weight: 800;
+  font-size: 14px;
+  min-width: 22px;
+  color: var(--accent);
+  margin-top: 1px;
+}
+.option-text { flex: 1; line-height: 1.4; }
+
+/* Feedback panel */
+.feedback-panel {
+  display: none;
+  margin-top: 20px;
+  border-radius: 10px;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.feedback-panel.correct {
+  display: block;
+  background: rgba(46,204,113,0.07);
+  border: 1px solid rgba(46,204,113,0.25);
+}
+.feedback-panel.wrong {
+  display: block;
+  background: rgba(231,76,60,0.07);
+  border: 1px solid rgba(231,76,60,0.25);
+}
+.feedback-result {
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.feedback-result.correct { color: var(--correct); }
+.feedback-result.wrong   { color: var(--wrong); }
+.feedback-section { margin-top: 10px; }
+.feedback-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+/* Reflection buttons (Coach Mode wrong answer) */
+.reflection-wrap {
+  display: none;
+  margin-top: 16px;
+}
+.reflection-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.reflection-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.ref-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: border-color 0.12s;
+}
+.ref-btn:hover { border-color: var(--accent2); }
+
+/* Next button */
+.btn-next {
+  margin-top: 18px;
+  background: linear-gradient(135deg, var(--accent), #e8c96a);
+  color: #040d18;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  padding: 12px 32px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  display: none;
+}
+.btn-next:hover { opacity: 0.9; }
+
+/* XP pop animation */
+.xp-pop {
+  position: fixed;
+  pointer-events: none;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  color: var(--purple);
+  animation: floatUp 1.2s ease-out forwards;
+  z-index: 9999;
+}
+@keyframes floatUp {
+  0%   { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-80px) scale(1.3); }
+}
+
+/* ─────────────────────────────── SIDE PANEL ─────────────────────────────── */
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.panel-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+.panel-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-val { font-weight: 700; font-family: 'DM Mono', monospace; }
+.stat-val.good    { color: var(--correct); }
+.stat-val.neutral { color: var(--purple); }
+
+.error-item { font-size: 12px; padding: 4px 0; color: var(--muted); }
+.error-bar {
+  height: 4px;
+  background: var(--surface2);
+  border-radius: 2px;
+  margin-top: 3px;
+}
+.error-fill {
+  height: 4px;
+  background: var(--wrong);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+/* Progress bar */
+.progress-wrap { margin-bottom: 12px; }
+.progress-bg {
+  height: 5px;
+  background: var(--surface2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 5px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+/* ─────────────────────────────── SESSION COMPLETE ───────────────────────── */
+/* When showing complete screen, collapse grid to centred single column */
+.session-screen.complete-mode .main-layout {
+  grid-template-columns: 1fr;
+  max-width: 620px;
+  margin: 0 auto;
+  width: 100%;
+}
+.session-screen.complete-mode .side-panel { display: none; }
+.session-screen.complete-mode .progress-wrap { display: none; }
+
+.complete-screen {
+  text-align: center;
+  padding: 60px 20px;
+}
+.complete-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 52px;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.complete-stats {
+  font-size: 16px;
+  color: var(--muted);
+  margin-bottom: 30px;
+}
+.complete-grid {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+.complete-stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 24px;
+  min-width: 110px;
+}
+.complete-stat-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 36px;
+  color: var(--accent);
+}
+.complete-stat-label {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+/* ── feedback v1 — ⚑ report-an-issue flag + inline panel ──────────────────── */
+.q-report-row{ display:flex; justify-content:flex-end; margin:0 0 6px; }
+.q-report-btn{
+  background:none; border:1px solid var(--border); color:var(--muted);
+  font-size:11px; font-weight:700; letter-spacing:0.4px; padding:3px 10px;
+  border-radius:14px; cursor:pointer; white-space:nowrap; transition:all 0.15s;
+}
+.q-report-btn:hover{ color:var(--accent); border-color:rgba(201,168,76,0.5); }
+.q-report-btn.reported{ color:#7ddc9c; border-color:rgba(125,220,156,0.45); cursor:default; }
+.q-report-panel{ display:none; margin:0 0 12px; padding:12px 14px;
+  background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:10px; }
+.q-report-panel.open{ display:block; }
+.q-report-title{ font-size:11px; font-weight:700; color:var(--muted);
+  letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; }
+.q-report-select, .q-report-note{ width:100%; box-sizing:border-box; background:var(--bg);
+  border:1px solid var(--border); border-radius:8px; color:var(--text);
+  font-size:13px; padding:8px 10px; font-family:inherit; }
+.q-report-select{ margin-bottom:8px; }
+.q-report-note{ resize:vertical; min-height:52px; margin-bottom:10px; }
+.q-report-actions{ display:flex; gap:8px; justify-content:flex-end; }
+.q-report-cancel{ background:none; border:1px solid var(--border); color:var(--muted);
+  font-size:12px; font-weight:700; padding:6px 14px; border-radius:8px; cursor:pointer; }
+.q-report-send{ background:var(--accent); border:none; color:#040d18;
+  font-size:12px; font-weight:800; padding:6px 14px; border-radius:8px; cursor:pointer; }
+</style>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-CUBE-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-CUBE-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-CUBE-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/favicon-CUBE-180.png">
+</head>
+<body>
+<!-- Sureview loader (2026-12-20): covers the page until it has loaded, 8 s at most -->
+<style>
+  #sureview-loader{position:fixed;inset:0;display:grid;place-items:center;background:#050D18;z-index:2147483000;transition:opacity .3s}
+  #sureview-loader img{display:block;width:min(80vw,24rem);height:auto}
+  #sureview-loader.done{opacity:0;pointer-events:none}
+</style>
+<div id="sureview-loader" role="status" aria-label="Loading CUBE Marking Coach">
+  <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iMjY0IiB2aWV3Qm94PSIwIDAgMzIwIDEzMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJTdXJldmlldyBFZHVjYXRpb24gbG9hZGluZyI+Cjx0aXRsZT5TdXJldmlldyBFZHVjYXRpb24gbG9hZGluZzwvdGl0bGU+CjxzdHlsZT4KICBAa2V5ZnJhbWVzIHN1cmV2aWV3UmlzZWRhcmt7CiAgICAwJXt0cmFuc2Zvcm06dHJhbnNsYXRlKDM1My41cHgsNDc3LjVweCkgc2NhbGUoMC4wNik7b3BhY2l0eTowO2ZpbGw6I0ZGRkZGRn0KICAgIDYuMjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoMzUzLjVweCw0NzcuNXB4KSBzY2FsZSgwLjA2KTtvcGFjaXR5OjA7ZmlsbDojRkZGRkZGfQogICAgNy4wMzEyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSgzNTMuNzQ2cHgsNDc3LjMwN3B4KSBzY2FsZSgwLjA2MDg2KTtvcGFjaXR5OjA7ZmlsbDojRkZGRkZGfQogICAgNy44MTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDM1NC42NzNweCw0NzYuNTc3cHgpIHNjYWxlKDAuMDY0MDkpO29wYWNpdHk6MDtmaWxsOiNGRkZGRkZ9CiAgICA4LjU5Mzc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDM1Ni4yNzZweCw0NzUuMzE4cHgpIHNjYWxlKDAuMDY5NjgpO29wYWNpdHk6MC4wMjg7ZmlsbDojRkZGRkZGfQogICAgOS4zNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoMzU4LjUyM3B4LDQ3My41NTZweCkgc2NhbGUoMC4wNzc1MSk7b3BhY2l0eTowLjA5NjtmaWxsOiNGRkZGRkZ9CiAgICAxMC4xNTYyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSgzNjEuMzczcHgsNDcxLjMzMXB4KSBzY2FsZSgwLjA4NzQ1KTtvcGFjaXR5OjAuMTk1O2ZpbGw6I0ZGRkZGRn0KICAgIDEwLjkzNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoMzY0Ljc3NnB4LDQ2OC42OTlweCkgc2NhbGUoMC4wOTkzMik7b3BhY2l0eTowLjMxNjtmaWxsOiNGRkZGRkZ9CiAgICAxMS43MTg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSgzNjguNjY4cHgsNDY1LjczM3B4KSBzY2FsZSgwLjExMjg5KTtvcGFjaXR5OjAuNDU7ZmlsbDojRkZGRkZGfQogICAgMTIuNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSgzNzIuOTc3cHgsNDYyLjUycHgpIHNjYWxlKDAuMTI3OTEpO29wYWNpdHk6MC41ODg7ZmlsbDojRkZGRkZGfQogICAgMTMuMjgxMjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoMzc3LjYyNnB4LDQ1OS4xNTZweCkgc2NhbGUoMC4xNDQxMik7b3BhY2l0eTowLjcxOTtmaWxsOiNGRkZGRkZ9CiAgICAxNC4wNjI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDM4Mi41MjlweCw0NTUuNzQzcHgpIHNjYWxlKDAuMTYxMjIpO29wYWNpdHk6MC44MzU7ZmlsbDojRkZGRkZGfQogICAgMTQuODQzNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoMzg3LjU5NnB4LDQ1Mi4zNzZweCkgc2NhbGUoMC4xNzg4OSk7b3BhY2l0eTowLjkyNztmaWxsOiNGRkZGRkZ9CiAgICAxNS42MjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoMzkyLjczNXB4LDQ0OS4xMzhweCkgc2NhbGUoMC4xOTY4MSk7b3BhY2l0eTowLjk4NTtmaWxsOiNGRkZGRkZ9CiAgICAxNi40MDYyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSgzOTcuODUxcHgsNDQ2LjA5M3B4KSBzY2FsZSgwLjIxNDY0KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMTcuMTg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0MDIuODVweCw0NDMuMjgzcHgpIHNjYWxlKDAuMjMyMDgpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICAxNy45Njg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0MDcuNjQycHgsNDQwLjczM3B4KSBzY2FsZSgwLjI0ODc5KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMTguNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNDEyLjEzOXB4LDQzOC40NTJweCkgc2NhbGUoMC4yNjQ0Nik7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDE5LjUzMTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDQxNi4yNTdweCw0MzYuNDQzcHgpIHNjYWxlKDAuMjc4ODIpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICAyMC4zMTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDQxOS45MjJweCw0MzQuNzA2cHgpIHNjYWxlKDAuMjkxNik7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDIxLjA5Mzc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDQyMy4wNjdweCw0MzMuMjQ0cHgpIHNjYWxlKDAuMzAyNTcpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICAyMS44NzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNDI1LjYzNHB4LDQzMi4wNjRweCkgc2NhbGUoMC4zMTE1Mik7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDIyLjY1NjI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDQyNy41NzZweCw0MzEuMTc3cHgpIHNjYWxlKDAuMzE4MjkpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICAyMy40Mzc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDQyOC44NTdweCw0MzAuNTkzcHgpIHNjYWxlKDAuMzIyNzYpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICAyNC4yMTg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0MjkuNDU1cHgsNDMwLjMyMXB4KSBzY2FsZSgwLjMyNDg0KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNDI5LjVweCw0MzAuM3B4KSBzY2FsZSgwLjMyNSk7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDI1Ljc4MTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDQyOS41cHgsNDMwLjNweCkgc2NhbGUoMC4zMjUpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICAyNi41NjI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDQyOS41cHgsNDMwLjNweCkgc2NhbGUoMC4zMjUpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICAyNy4zNDM3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0MjkuNXB4LDQzMC4zcHgpIHNjYWxlKDAuMzI1KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMjguMTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDQyOS41cHgsNDMwLjNweCkgc2NhbGUoMC4zMjUpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICAyOC45MDYyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0MjkuNXB4LDQzMC4zcHgpIHNjYWxlKDAuMzI1KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMjkuNjg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0MjkuNzE2cHgsNDMwLjE4MXB4KSBzY2FsZSgwLjMyNTI5KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMzAuNDY4NzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNDMwLjcyN3B4LDQyOS42MjFweCkgc2NhbGUoMC4zMjY2NSk7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDMxLjI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDQzMi41NDhweCw0MjguNjE0cHgpIHNjYWxlKDAuMzI5MTEpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICAzMi4wMzEyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0MzUuMTQ5cHgsNDI3LjE3N3B4KSBzY2FsZSgwLjMzMjYxKTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMzIuODEyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0MzguNDg1cHgsNDI1LjM0cHgpIHNjYWxlKDAuMzM3MTEpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICAzMy41OTM3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0NDIuNDk4cHgsNDIzLjE0MXB4KSBzY2FsZSgwLjM0MjUyKTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMzQuMzc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDQ0Ny4xMjFweCw0MjAuNjMycHgpIHNjYWxlKDAuMzQ4NzUpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICAzNS4xNTYyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0NTIuMjc0cHgsNDE3Ljg3M3B4KSBzY2FsZSgwLjM1NTY5KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMzUuOTM3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0NTcuODY5cHgsNDE0LjkzNnB4KSBzY2FsZSgwLjM2MzIzKTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMzYuNzE4NzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNDYzLjgxcHgsNDExLjg5M3B4KSBzY2FsZSgwLjM3MTI0KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMzcuNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0NjkuOTk1cHgsNDA4LjgxOXB4KSBzY2FsZSgwLjM3OTU4KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMzguMjgxMjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNDc2LjMxOXB4LDQwNS43ODRweCkgc2NhbGUoMC4zODgxKTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMzkuMDYyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg0ODIuNjc0cHgsNDAyLjg0OHB4KSBzY2FsZSgwLjM5NjY2KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgMzkuODQzNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNDg4Ljk1cHgsNDAwLjA1OHB4KSBzY2FsZSgwLjQwNTEyKTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgNDAuNjI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDQ5NS4wNDFweCwzOTcuNDVweCkgc2NhbGUoMC40MTMzMyk7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDQxLjQwNjI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDUwMC44NDFweCwzOTUuMDQ4cHgpIHNjYWxlKDAuNDIxMTUpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICA0Mi4xODc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDUwNi4yNTNweCwzOTIuODcycHgpIHNjYWxlKDAuNDI4NDQpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICA0Mi45Njg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg1MTEuMTgzcHgsMzkwLjkzNHB4KSBzY2FsZSgwLjQzNTA5KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgNDMuNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTE1LjU0N3B4LDM4OS4yNDZweCkgc2NhbGUoMC40NDA5Nyk7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDQ0LjUzMTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDUxOS4yN3B4LDM4Ny44MjFweCkgc2NhbGUoMC40NDU5OSk7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDQ1LjMxMjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTIyLjI4OXB4LDM4Ni42NzJweCkgc2NhbGUoMC40NTAwNSk7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDQ2LjA5Mzc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDUyNC41NTJweCwzODUuODE0cHgpIHNjYWxlKDAuNDUzMSk7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDQ2Ljg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg1MjYuMDE5cHgsMzg1LjI1OHB4KSBzY2FsZSgwLjQ1NTA4KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgNDcuNjU2MjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTI2LjY2N3B4LDM4NS4wMTJweCkgc2NhbGUoMC40NTU5Nik7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDQ4LjQzNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTI2LjdweCwzODVweCkgc2NhbGUoMC40NTYpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICA0OS4yMTg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg1MjYuN3B4LDM4NXB4KSBzY2FsZSgwLjQ1Nik7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDUwJXt0cmFuc2Zvcm06dHJhbnNsYXRlKDUyNi43cHgsMzg1cHgpIHNjYWxlKDAuNDU2KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgNTAuNzgxMjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTI2LjdweCwzODVweCkgc2NhbGUoMC40NTYpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICA1MS41NjI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDUyNi43cHgsMzg1cHgpIHNjYWxlKDAuNDU2KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgNTIuMzQzNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTI2Ljc0M3B4LDM4NC45NzhweCkgc2NhbGUoMC40NTYxKTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgNTMuMTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDUyNy41OTZweCwzODQuNTQ1cHgpIHNjYWxlKDAuNDU4MTQpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICA1My45MDYyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg1MjkuNTI5cHgsMzgzLjU2NHB4KSBzY2FsZSgwLjQ2Mjc2KTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgNTQuNjg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg1MzIuNTFweCwzODIuMDVweCkgc2NhbGUoMC40Njk4OSk7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDU1LjQ2ODc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDUzNi40ODdweCwzODAuMDI4cHgpIHNjYWxlKDAuNDc5MzkpO29wYWNpdHk6MTtmaWxsOiNGRkZGRkZ9CiAgICA1Ni4yNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg1NDEuMzk0cHgsMzc3LjUyOHB4KSBzY2FsZSgwLjQ5MTEyKTtvcGFjaXR5OjE7ZmlsbDojRkZGRkZGfQogICAgNTcuMDMxMjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTQ3LjE0N3B4LDM3NC41ODRweCkgc2NhbGUoMC41MDQ4Nyk7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDU3LjgxMjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTUzLjY1MXB4LDM3MS4yMzVweCkgc2NhbGUoMC41MjA0Mik7b3BhY2l0eToxO2ZpbGw6I0ZGRkZGRn0KICAgIDU4LjU5Mzc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDU2MC43OTRweCwzNjcuNTIzcHgpIHNjYWxlKDAuNTM3NDkpO29wYWNpdHk6MTtmaWxsOiNGRkZFRkJ9CiAgICA1OS4zNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTY4LjQ1N3B4LDM2My40OTRweCkgc2NhbGUoMC41NTU4KTtvcGFjaXR5OjE7ZmlsbDojRkZGNUU2fQogICAgNjAuMTU2MjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTc2LjUwOXB4LDM1OS4yMDJweCkgc2NhbGUoMC41NzUwNSk7b3BhY2l0eToxO2ZpbGw6I0ZGRTdDM30KICAgIDYwLjkzNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTg0LjgxNnB4LDM1NC43MDNweCkgc2NhbGUoMC41OTQ5KTtvcGFjaXR5OjE7ZmlsbDojRkVENTk4fQogICAgNjEuNzE4NzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNTkzLjIzNnB4LDM1MC4wNjVweCkgc2NhbGUoMC42MTUwMyk7b3BhY2l0eToxO2ZpbGw6I0ZFQzI2OX0KICAgIDYyLjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNjAxLjYyOHB4LDM0NS4zNjVweCkgc2NhbGUoMC42MzUwOSk7b3BhY2l0eToxO2ZpbGw6I0ZEQjEzRX0KICAgIDYzLjI4MTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDYwOS44NXB4LDM0MC42ODZweCkgc2NhbGUoMC42NTQ3NCk7b3BhY2l0eToxO2ZpbGw6I0ZEQTIxQX0KICAgIDY0LjA2MjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNjE3Ljc2MnB4LDMzNi4xMTlweCkgc2NhbGUoMC42NzM2NSk7b3BhY2l0eToxO2ZpbGw6I0ZEOUEwNX0KICAgIDY0Ljg0Mzc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDYyNS4yMzJweCwzMzEuNzU2cHgpIHNjYWxlKDAuNjkxNTEpO29wYWNpdHk6MTtmaWxsOiNGRDk4MDF9CiAgICA2NS42MjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNjMyLjEzNHB4LDMyNy42ODdweCkgc2NhbGUoMC43MDgpO29wYWNpdHk6MTtmaWxsOiNGRDk4MDF9CiAgICA2Ni40MDYyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg2MzguMzVweCwzMjMuOTk3cHgpIHNjYWxlKDAuNzIyODYpO29wYWNpdHk6MTtmaWxsOiNGRDk4MDF9CiAgICA2Ny4xODc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDY0My43NzZweCwzMjAuNzYxcHgpIHNjYWxlKDAuNzM1ODMpO29wYWNpdHk6MTtmaWxsOiNGRDk4MDF9CiAgICA2Ny45Njg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg2NDguMzJweCwzMTguMDQzcHgpIHNjYWxlKDAuNzQ2NjkpO29wYWNpdHk6MTtmaWxsOiNGRDk4MDF9CiAgICA2OC43NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg2NTEuOTA1cHgsMzE1Ljg5NXB4KSBzY2FsZSgwLjc1NTI2KTtvcGFjaXR5OjE7ZmlsbDojRkQ5ODAxfQogICAgNjkuNTMxMjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNjU0LjQ3MnB4LDMxNC4zNTZweCkgc2NhbGUoMC43NjEzOSk7b3BhY2l0eToxO2ZpbGw6I0ZEOTgwMX0KICAgIDcwLjMxMjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNjU1Ljk3NnB4LDMxMy40NTRweCkgc2NhbGUoMC43NjQ5OSk7b3BhY2l0eToxO2ZpbGw6I0ZEOTgwMX0KICAgIDcxLjA5Mzc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDY1Ni40cHgsMzEzLjJweCkgc2NhbGUoMC43NjYpO29wYWNpdHk6MTtmaWxsOiNGRDk4MDF9CiAgICA3MS44NzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNjU2LjRweCwzMTMuMnB4KSBzY2FsZSgwLjc2Nik7b3BhY2l0eToxO2ZpbGw6I0ZEOTgwMX0KICAgIDcyLjY1NjI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDY1Ni40cHgsMzEzLjJweCkgc2NhbGUoMC43NjYpO29wYWNpdHk6MTtmaWxsOiNGRDk4MDF9CiAgICA3My40Mzc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDY1Ni40cHgsMzEzLjJweCkgc2NhbGUoMC43NjYpO29wYWNpdHk6MTtmaWxsOiNGRDk4MDF9CiAgICA3NC4yMTg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg2NTYuNHB4LDMxMy4ycHgpIHNjYWxlKDAuNzY2KTtvcGFjaXR5OjE7ZmlsbDojRkQ5ODAxfQogICAgNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNjU2LjRweCwzMTMuMnB4KSBzY2FsZSgwLjc2Nik7b3BhY2l0eToxO2ZpbGw6I0ZEOTgwMX0KICAgIDc1Ljc4MTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDY1Ni45MjdweCwzMTIuODU3cHgpIHNjYWxlKDAuNzY3MzUpO29wYWNpdHk6MTtmaWxsOiNGRDk4MDF9CiAgICA3Ni41NjI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDY1OC40NjFweCwzMTEuODQ2cHgpIHNjYWxlKDAuNzcxMjkpO29wYWNpdHk6MTtmaWxsOiNGRDk4MDF9CiAgICA3Ny4zNDM3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg2NjAuOTI3cHgsMzEwLjE3OXB4KSBzY2FsZSgwLjc3NzYyKTtvcGFjaXR5OjE7ZmlsbDojRkQ5ODAxfQogICAgNzguMTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDY2NC4yNTRweCwzMDcuODUycHgpIHNjYWxlKDAuNzg2MTYpO29wYWNpdHk6MTtmaWxsOiNGRDk4MDF9CiAgICA3OC45MDYyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg2NjguMzY3cHgsMzA0Ljg0OXB4KSBzY2FsZSgwLjc5NjczKTtvcGFjaXR5OjE7ZmlsbDojRkQ5ODAxfQogICAgNzkuNjg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg2NzMuMTk0cHgsMzAxLjE0OHB4KSBzY2FsZSgwLjgwOTEyKTtvcGFjaXR5OjE7ZmlsbDojRkQ5ODAxfQogICAgODAuNDY4NzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNjc4LjY2MXB4LDI5Ni43MjRweCkgc2NhbGUoMC44MjMxNik7b3BhY2l0eTowLjk5ODtmaWxsOiNGRDk4MDF9CiAgICA4MS4yNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg2ODQuNjk2cHgsMjkxLjU1NnB4KSBzY2FsZSgwLjgzODY1KTtvcGFjaXR5OjAuOTg7ZmlsbDojRkQ5ODAxfQogICAgODIuMDMxMjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNjkxLjIyNXB4LDI4NS42MjhweCkgc2NhbGUoMC44NTU0MSk7b3BhY2l0eTowLjk0NDtmaWxsOiNGRDk4MDF9CiAgICA4Mi44MTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDY5OC4xNzVweCwyNzguOTMycHgpIHNjYWxlKDAuODczMjYpO29wYWNpdHk6MC44OTM7ZmlsbDojRkQ5ODAxfQogICAgODMuNTkzNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNzA1LjQ3NHB4LDI3MS40NzNweCkgc2NhbGUoMC44OTIpO29wYWNpdHk6MC44MztmaWxsOiNGRDk4MDF9CiAgICA4NC4zNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNzEzLjA0N3B4LDI2My4yNzFweCkgc2NhbGUoMC45MTE0NSk7b3BhY2l0eTowLjc1NztmaWxsOiNGRDk4MDF9CiAgICA4NS4xNTYyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg3MjAuODIzcHgsMjU0LjM1OXB4KSBzY2FsZSgwLjkzMTQxKTtvcGFjaXR5OjAuNjc3O2ZpbGw6I0ZEOTgwMX0KICAgIDg1LjkzNzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNzI4LjcyN3B4LDI0NC43OTFweCkgc2NhbGUoMC45NTE3MSk7b3BhY2l0eTowLjU5MjtmaWxsOiNGRDk4MDF9CiAgICA4Ni43MTg3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg3MzYuNjg3cHgsMjM0LjYzNnB4KSBzY2FsZSgwLjk3MjE0KTtvcGFjaXR5OjAuNTA0O2ZpbGw6I0ZEOTgwMX0KICAgIDg3LjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNzQ0LjYzcHgsMjIzLjk4NHB4KSBzY2FsZSgwLjk5MjU0KTtvcGFjaXR5OjAuNDE1O2ZpbGw6I0ZEOTgwMX0KICAgIDg4LjI4MTI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDc1Mi40ODJweCwyMTIuOTQ0cHgpIHNjYWxlKDEuMDEyNyk7b3BhY2l0eTowLjMzO2ZpbGw6I0ZEOTgwMX0KICAgIDg5LjA2MjUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNzYwLjE3MXB4LDIwMS42NDNweCkgc2NhbGUoMS4wMzI0NCk7b3BhY2l0eTowLjI0OTtmaWxsOiNGRDk4MDF9CiAgICA4OS44NDM3NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg3NjcuNjIzcHgsMTkwLjIyNnB4KSBzY2FsZSgxLjA1MTU3KTtvcGFjaXR5OjAuMTc1O2ZpbGw6I0ZEOTgwMX0KICAgIDkwLjYyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg3NzQuNzY2cHgsMTc4Ljg1NnB4KSBzY2FsZSgxLjA2OTkxKTtvcGFjaXR5OjAuMTExO2ZpbGw6I0ZEOTgwMX0KICAgIDkxLjQwNjI1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDc4MS41MjVweCwxNjcuNzA5cHgpIHNjYWxlKDEuMDg3MjcpO29wYWNpdHk6MC4wNjtmaWxsOiNGRDk4MDF9CiAgICA5Mi4xODc1JXt0cmFuc2Zvcm06dHJhbnNsYXRlKDc4Ny44MjhweCwxNTYuOTc1cHgpIHNjYWxlKDEuMTAzNDUpO29wYWNpdHk6MC4wMjM7ZmlsbDojRkQ5ODAxfQogICAgOTIuOTY4NzUle3RyYW5zZm9ybTp0cmFuc2xhdGUoNzkzLjYwM3B4LDE0Ni44NTZweCkgc2NhbGUoMS4xMTgyOCk7b3BhY2l0eTowLjAwMztmaWxsOiNGRDk4MDF9CiAgICA5My43NSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg3OTguNzc1cHgsMTM3LjU2cHgpIHNjYWxlKDEuMTMxNTYpO29wYWNpdHk6MDtmaWxsOiNGRDk4MDF9CiAgICA5NC41MzEyNSV7dHJhbnNmb3JtOnRyYW5zbGF0ZSg4MDMuMjcycHgsMTI5LjI5OXB4KSBzY2FsZSgxLjE0MzEpO29wYWNpdHk6MDtmaWxsOiNGRDk4MDF9CiAgICAxMDAle3RyYW5zZm9ybTp0cmFuc2xhdGUoODE1cHgsMTIzcHgpIHNjYWxlKDEuMSk7b3BhY2l0eTowO2ZpbGw6I0ZEOTgwMX0KICB9CiAgLnN2LWRhcmsge2FuaW1hdGlvbjpzdXJldmlld1Jpc2VkYXJrIDUuMTJzIGxpbmVhciBpbmZpbml0ZTt0cmFuc2Zvcm0tb3JpZ2luOjAgMH0KICBAbWVkaWEgKHByZWZlcnMtcmVkdWNlZC1tb3Rpb246IHJlZHVjZSl7LnN2LWRhcmsge2FuaW1hdGlvbjpub25lfX0KPC9zdHlsZT4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA4Ljg5OTI5MDc4MDE0MTg0KSI+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC00LjExMDA2MDQxNTAyNDk0NyAxLjIwMDM2Nzc0MzYzMDE1NDcpIHNjYWxlKDAuMTUwMjQ5NTQwMzIwNDYyMykgdHJhbnNsYXRlKC0xODAgLTE5OCkiPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxODAgMTk4KSI+PHBhdGggZmlsbD0iI0ZEOTgwMSIgZD0iTTI3NC41IDM4OSBDMzU0LjUgNDEwLjYgNDU3LjcgNDI4LjQgNTMzIDQ2MAogICAgICAgIEM1NjQgNDczLjEgNTkyIDQ5My43IDU5MiA1MzAKICAgICAgICBDNTkyIDY0MS42IDM2OS4zIDY1Ni40IDI5OSA2NzAKICAgICAgICBDMjMzLjEgNjgyLjcgMjA0IDY4MS41IDE0NCA3MDUuNQogICAgICAgIEMxODMuMyA2MzkuNSAyMTAuNCA2MzIgMjgwIDYwOAogICAgICAgIEMzMjQuMiA1OTIuOCAzNzMuMiA1ODAuMSA0MTYgNTYzLjUKICAgICAgICBDMzUxIDU0MS4xIDI0MS42IDUyNS44IDE4Ny41IDQ5MAogICAgICAgIEwxNzkgNDU1IDIxNiA0MTQgMjYwIDM4OCBaIi8+CjxwYXRoIGZpbGw9IiNGRkZGRkYiIGQ9Ik02NDAgMTA2LjUgQzU4MC44IDIwNC45IDQ5OSAyMTIuNCA0MDAgMjQzCiAgICAgIEMzMTQgMjY5LjYgMTQzIDI5OS45IDE0MC41IDQxMQogICAgICBDMTM5LjcgNDQ5IDE1NS40IDQ2OS44IDE4Ny41IDQ5MAogICAgICBDMTc3LjEgNDQyLjYgMjM3LjQgNDA1LjIgMjc0LjUgMzg5CiAgICAgIEM0MzEuOSAzMjAuMyA2MTEuNyAzMTUuMiA2NDAgMTA2LjUgWiIvPjwvZz4KPGNpcmNsZSBjbGFzcz0ic3YtZGFyayIgc3R5bGU9ImFuaW1hdGlvbi1kZWxheTotMS4yOHMiIHI9IjEwMCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDI5LjUgNDMwLjMpIHNjYWxlKDAuMzI1KSIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iMSIvPgo8Y2lyY2xlIGNsYXNzPSJzdi1kYXJrIiBzdHlsZT0iYW5pbWF0aW9uLWRlbGF5Oi0yLjU2cyIgcj0iMTAwIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MjYuNyAzODUpIHNjYWxlKDAuNDU2KSIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iMSIvPgo8Y2lyY2xlIGNsYXNzPSJzdi1kYXJrIiBzdHlsZT0iYW5pbWF0aW9uLWRlbGF5Oi0zLjg0cyIgcj0iMTAwIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NTYuNCAzMTMuMikgc2NhbGUoMC43NjYpIiBmaWxsPSIjRkQ5ODAxIiBvcGFjaXR5PSIxIi8+CjxjaXJjbGUgY2xhc3M9InN2LWRhcmsiIHN0eWxlPSJhbmltYXRpb24tZGVsYXk6MHMiIHI9IjEwMCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUzLjUgNDc3LjUpIHNjYWxlKDAuMDYpIiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIwIi8+CjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAtMTgpIj4KICAgICAgPGcgZmlsbD0iI0ZGRkZGRiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTQuMTEwMDYwNDE1MDI0OTQ3IDEuMjAwMzY3NzQzNjMwMTU0Nykgc2NhbGUoMC4xNTAyNDk1NDAzMjA0NjIzKSI+PGcgaWQ9IkxldHRlcmluZyI+CiAgICA8cGF0aCBpZD0idSIgZD0iTTYxMi41IDM5MiBINjc2LjIgVjUxNCBDNjc2LjIgNTQyIDY4OC4yIDU1Ny41IDcxMi41IDU1Ny41IEM3MzYuNSA1NTcuNSA3NDkgNTQyIDc0OSA1MTQgVjM5MiBIODEzIFY1MTggQzgxMyA1NzkuNSA3NzQgNjE4IDcxMiA2MTggQzY1MSA2MTggNjEyLjUgNTgwLjUgNjEyLjUgNTE4IFoiLz4KICAgIDxwYXRoIGlkPSJyIiBkPSJNODM5IDM5MiBIOTAxIFY0MjEgQzkxMyA0MDAgOTMyIDM4OC43IDk1MyAzODguNyBDOTY0IDM4OC43IDk3NCAzOTEuMiA5ODEgMzk0LjUgTDk2My41IDQ1MCBDOTU3IDQ0Ny4zIDk1MS41IDQ0Ni41IDk0NS41IDQ0Ni41IEM5MTcgNDQ2LjUgOTAyIDQ2Ny40IDkwMiA1MDEuNSBWNjEzIEg4MzkgWiIvPgogICAgPHBhdGggaWQ9ImUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTExODIgNTIwIEgxMDM0LjUgQzEwMzkuNSA1NDYuOCAxMDU1LjggNTYzIDEwODMgNTYzIEMxMTA0IDU2MyAxMTIxLjQgNTUxLjkgMTEzMy40IDUzNi41IEwxMTc5IDU2MiBDMTE1OC41IDU5NiAxMTI0IDYxOCAxMDgxIDYxOCBDMTAxNSA2MTggOTcwIDU3MC44IDk3MCA1MDMgQzk3MCA0MzcuMiAxMDE1IDM4OC42IDEwNzcuNCAzODguNiBDMTE0MC4yIDM4OC42IDExODIgNDM0IDExODIgNTAxIFogTTEwMzUgNDc3LjcgSDExMTkuNiBDMTExNS41IDQ1My42IDExMDEuMyA0MzkuOCAxMDc3LjMgNDM5LjggQzEwNTUuOCA0MzkuOCAxMDQwLjYgNDUzLjYgMTAzNSA0NzcuNyBaIi8+CiAgICA8cGF0aCBpZD0idiIgZD0iTTExNzIuNSAzOTIgSDEyMzcuNyBMMTI4NS41IDUyOS42IDEzMzMuMiAzOTIgSDEzOTguNyBMMTMxMy44IDYxMyBIMTI1OCBaIi8+CiAgICA8ZyBpZD0iaSI+CiAgICAgIDxjaXJjbGUgY3g9IjE0NDAiIGN5PSIzMjkuOCIgcj0iMzkiLz4KICAgICAgPHBhdGggZD0iTTE0MDggMzkyIEgxNDcxLjggVjYxMyBIMTQwOCBaIi8+CiAgICA8L2c+CiAgICA8cGF0aCBpZD0ic2Vjb25kLWUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUyMi43IDApIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0xMTgyIDUyMCBIMTAzNC41IEMxMDM5LjUgNTQ2LjggMTA1NS44IDU2MyAxMDgzIDU2MyBDMTEwNCA1NjMgMTEyMS40IDU1MS45IDExMzMuNCA1MzYuNSBMMTE3OSA1NjIgQzExNTguNSA1OTYgMTEyNCA2MTggMTA4MSA2MTggQzEwMTUgNjE4IDk3MCA1NzAuOCA5NzAgNTAzIEM5NzAgNDM3LjIgMTAxNSAzODguNiAxMDc3LjQgMzg4LjYgQzExNDAuMiAzODguNiAxMTgyIDQzNCAxMTgyIDUwMSBaIE0xMDM1IDQ3Ny43IEgxMTE5LjYgQzExMTUuNSA0NTMuNiAxMTAxLjMgNDM5LjggMTA3Ny4zIDQzOS44IEMxMDU1LjggNDM5LjggMTA0MC42IDQ1My42IDEwMzUgNDc3LjcgWiIvPgogICAgPHBhdGggaWQ9InciIGQ9Ik0xNjk4LjMgMzkyIEgxNzYzLjUgTDE4MDMuOCA1MjUuOSAxODQ4IDM5MiBIMTg5Mi41IEwxOTM4LjggNTI1LjkgMTk3OS41IDM5MiBIMjA0NCBMMTk3MC4yIDYxMyBIMTkxNi41IEwxODcwLjQgNDg5LjUgMTgyNS42IDYxMyBIMTc3NS4yIFoiLz4KICA8L2c+CjwvZz4KICAgICAgPGcgaWQ9IkVkdWNhdGlvbiI+PHBhdGggZmlsbD0iI0ZGRkZGRiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODYuMDcgMTI0KSIgZD0iTTIuMjc0NDE0MSAwTDIuMjc0NDE0MSAtMTkuMTc4NjYxTDE2Ljc3MDQ1OCAtMTkuMTc4NjYxTDE2Ljc3MDQ1OCAtMTUuNjE5ODczTDYuNjgyNzYzNiAtMTUuNjE5ODczTDYuNjgyNzYzNiAtMy41NTg3ODlMMTcuMTI1IC0zLjU1ODc4OUwxNy4xMjUgMEwyLjI3NDQxNDEgMFpNNi4zNTQ5ODA1IC04LjAwMDU4NTZMNi4zNTQ5ODA1IC0xMS40NTIzNDRMMTUuNTkzMTE1IC0xMS40NTIzNDRMMTUuNTkzMTE1IC04LjAwMDU4NTZMNi4zNTQ5ODA1IC04LjAwMDU4NTZaIi8+Cgk8cGF0aCBmaWxsPSIjRkZGRkZGIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDkuNzYgMTI0KSIgZD0iTTIuMjc0NDE0MSAwTDIuMjc0NDE0MSAtMTkuMTc4NjYxTDEwLjk4NDA4MiAtMTkuMTc4NjYxUTE0LjEwODA1NiAtMTkuMTc4NjYxIDE2LjQ4OTUwMiAtMTcuOTg3OTRRMTguODc3NjM2IC0xNi43OTcyMTYgMjAuMjIyMjE2IC0xNC42NTY1OTFRMjEuNTY2Nzk3IC0xMi41MjI2NTYgMjEuNTY2Nzk3IC05LjU5MjY3NTJRMjEuNTY2Nzk3IC02LjY4Mjc2MzYgMjAuMjIyMjE2IC00LjUyODc1OTVRMTguODc3NjM2IC0yLjM4MTQ0NTIgMTYuNDg5NTAyIC0xLjE5MDcyMjZRMTQuMTA4MDU2IDAgMTAuOTg0MDgyIDBMMi4yNzQ0MTQxIDBaTTYuNzE2MjEwOCAtMy42NDU3NTJMMTAuNzcwMDIgLTMuNjQ1NzUyUTEyLjY4MzIwMyAtMy42NDU3NTIgMTQuMDk0Njc4IC00LjM2ODIxMjdRMTUuNTA2MTUyIC01LjA5NzM2MyAxNi4yODg4MTggLTYuNDM1MjUzNlExNy4wNzE0ODQgLTcuNzc5ODMzOCAxNy4wNzE0ODQgLTkuNTkyNjc1MlExNy4wNzE0ODQgLTExLjQyNTU4NiAxNi4yODg4MTggLTEyLjc1MDA5N1ExNS41MDYxNTIgLTE0LjA4MTI5OSAxNC4wOTQ2NzggLTE0LjgwMzc2UTEyLjY4MzIwMyAtMTUuNTMyOTEgMTAuNzcwMDIgLTE1LjUzMjkxTDYuNzE2MjEwOCAtMTUuNTMyOTFMNi43MTYyMTA4IC0zLjY0NTc1MloiLz4KCTxwYXRoIGZpbGw9IiNGRkZGRkYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEzNy42OSAxMjQpIiBkPSJNMTAuNzk2Nzc3IDAuMzI3NzgzMlE2LjcxNjIxMDggMC4zMjc3ODMyIDQuNDA4MzQ5NSAtMS45NDY2MzA4UTIuMTA3MTc3NyAtNC4yMjEwNDUgMi4xMDcxNzc3IC04LjQ0MjA5TDIuMTA3MTc3NyAtMTkuMTc4NjYxTDYuNTQ4OTc0NSAtMTkuMTc4NjYxTDYuNTQ4OTc0NSAtOC42MDI2MzYzUTYuNTQ4OTc0NSAtNS44NjY2NTAxIDcuNjcyODAyNCAtNC42NTU4NTk1UTguNzk2NjMwOSAtMy40NTE3NTc3IDEwLjgyMzUzNSAtMy40NTE3NTc3UTEyLjg1MDQzOSAtMy40NTE3NTc3IDEzLjk3NDI2NyAtNC42NTU4NTk1UTE1LjA5ODA5NiAtNS44NjY2NTAxIDE1LjA5ODA5NiAtOC42MDI2MzYzTDE1LjA5ODA5NiAtMTkuMTc4NjYxTDE5LjQ3OTY4NyAtMTkuMTc4NjYxTDE5LjQ3OTY4NyAtOC40NDIwOVExOS40Nzk2ODcgLTQuMjIxMDQ1IDE3LjE3ODUxNCAtMS45NDY2MzA4UTE0Ljg3NzM0MyAwLjMyNzc4MzIgMTAuNzk2Nzc3IDAuMzI3NzgzMloiLz4KCTxwYXRoIGZpbGw9IiNGRkZGRkYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE2NC41OSAxMjQpIiBkPSJNMTEuNDUyMzQ0IDAuMzI3NzgzMlE5LjIzMTQ0NTMgMC4zMjc3ODMyIDcuMzI0OTUxMiAtMC4zOTQ2Nzc3M1E1LjQyNTE0NjYgLTEuMTIzODI4MSA0LjAyNzA1MDUgLTIuNDYxNzE4OFEyLjYyODk1NTEgLTMuODA2Mjk4NyAxLjg0NjI4OSAtNS42MTI0NTExUTEuMDcwMzEyNSAtNy40MjUyOTMgMS4wNzAzMTI1IC05LjU5MjY3NTJRMS4wNzAzMTI1IC0xMS43NTMzNjkgMS44NDYyODkgLTEzLjU1OTUyMlEyLjYyODk1NTEgLTE1LjM3MjM2MyA0LjA0MDQyOTYgLTE2LjcxMDI1M1E1LjQ1MTkwNDMgLTE4LjA1NDgzNCA3LjMzODMyOTggLTE4Ljc3NzI5NFE5LjIzMTQ0NTMgLTE5LjUwNjQ0NSAxMS40NzkxMDEgLTE5LjUwNjQ0NVExMy45NzQyNjcgLTE5LjUwNjQ0NSAxNS45ODc3OTMgLTE4LjY0MzUwNVExOC4wMDEzMTggLTE3Ljc4MDU2NSAxOS4zNzI2NTYgLTE2LjEwODIwMkwxNi41MjI5NDkgLTEzLjQ3OTI0OFExNS41MzI5MSAtMTQuNjAzMDc2IDE0LjMyODgwOSAtMTUuMTY0OTlRMTMuMTI0NzA3IC0xNS43MjY5MDQgMTEuNjk5ODUzIC0xNS43MjY5MDRRMTAuMzU1MjczIC0xNS43MjY5MDQgOS4yMzE0NDUzIC0xNS4yODU0UTguMTA3NjE3NCAtMTQuODUwNTg2IDcuMjg0ODE0NCAtMTQuMDI3NzgzUTYuNDY4NzAwOSAtMTMuMjA0OTggNi4wMTM4MTgzIC0xMi4wODExNTJRNS41NTg5MzU2IC0xMC45NTczMjQgNS41NTg5MzU2IC05LjU5MjY3NTJRNS41NTg5MzU2IC04LjIyMTMzNzMgNi4wMTM4MTgzIC03LjA5NzUwOTlRNi40Njg3MDA5IC01Ljk3MzY4MTQgNy4yODQ4MTQ0IC01LjE1MDg3ODlROC4xMDc2MTc0IC00LjMyODA3NTkgOS4yMzE0NDUzIC0zLjg4NjU3MjFRMTAuMzU1MjczIC0zLjQ1MTc1NzcgMTEuNjk5ODUzIC0zLjQ1MTc1NzdRMTMuMTI0NzA3IC0zLjQ1MTc1NzcgMTQuMzI4ODA5IC00LjAxMzY3MTlRMTUuNTMyOTEgLTQuNTc1NTg1OCAxNi41MjI5NDkgLTUuNzI2MTcyTDE5LjM3MjY1NiAtMy4wOTcyMTY4UTE4LjAwMTMxOCAtMS40MjQ4NTM0IDE1Ljk4Nzc5MyAtMC41NDg1MzUxN1ExMy45NzQyNjcgMC4zMjc3ODMyIDExLjQ1MjM0NCAwLjMyNzc4MzJaIi8+Cgk8cGF0aCBmaWxsPSIjRkZGRkZGIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxODkuNzMgMTI0KSIgZD0iTS0wLjI0NzUwOTc2IDBMOC4zMDE2MTA5IC0xOS4xNzg2NjFMMTIuNjgzMjAzIC0xOS4xNzg2NjFMMjEuMjU5MDgxIDBMMTYuNjAzMjIyIDBMOS41OTI2NzUyIC0xNi45MzEwMDVMMTEuMzQ1MzEyIC0xNi45MzEwMDVMNC4zMDEzMTgyIDBMLTAuMjQ3NTA5NzYgMFpNNC4wMjcwNTA1IC00LjEwNzMyNDFMNS4yMDQzOTQzIC03LjQ3ODgwODRMMTUuMDcxMzM4IC03LjQ3ODgwODRMMTYuMjc1NDM4IC00LjEwNzMyNDFMNC4wMjcwNTA1IC00LjEwNzMyNDFaIi8+Cgk8cGF0aCBmaWxsPSIjRkZGRkZGIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMTYuMDIgMTI0KSIgZD0iTTYuMjQ3OTQ5MSAwTDYuMjQ3OTQ5MSAtMTUuNTY2MzU4TDAuMTA3MDMxMjUgLTE1LjU2NjM1OEwwLjEwNzAzMTI1IC0xOS4xNzg2NjFMMTYuODIzOTc1IC0xOS4xNzg2NjFMMTYuODIzOTc1IC0xNS41NjYzNThMMTAuNjgzMDU3IC0xNS41NjYzNThMMTAuNjgzMDU3IDBMNi4yNDc5NDkxIDBaIi8+Cgk8cGF0aCBmaWxsPSIjRkZGRkZGIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMzguMjcgMTI0KSIgZD0iTTIuMjc0NDE0MSAwTDIuMjc0NDE0MSAtMTkuMTc4NjYxTDYuNzE2MjEwOCAtMTkuMTc4NjYxTDYuNzE2MjEwOCAwTDIuMjc0NDE0MSAwWiIvPgoJPHBhdGggZmlsbD0iI0ZGRkZGRiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjUyLjU2IDEyNCkiIGQ9Ik0xMS41OTI4MjIgMC4zMjc3ODMyUTkuMzE4NDA4IDAuMzI3NzgzMiA3LjM4NTE1NjIgLTAuNDA4MDU2NjVRNS40NTE5MDQzIC0xLjE1MDU4NTkgNC4wNDA0Mjk2IC0yLjQ4ODQ3NjVRMi42Mjg5NTUxIC0zLjgzMzA1NjcgMS44NDYyODkgLTUuNjM5MjA4OFExLjA3MDMxMjUgLTcuNDUyMDUwNyAxLjA3MDMxMjUgLTkuNTkyNjc1MlExLjA3MDMxMjUgLTExLjcyNjYxMSAxLjg0NjI4OSAtMTMuNTMyNzYzUTIuNjI4OTU1MSAtMTUuMzQ1NjA1IDQuMDUzODA4NyAtMTYuNjgzNDk2UTUuNDc4NjYyIC0xOC4wMjgwNzYgNy4zOTg1MzUzIC0xOC43NjM5MTZROS4zMTg0MDggLTE5LjUwNjQ0NSAxMS41NjYwNjQgLTE5LjUwNjQ0NVExMy44MzM3ODkgLTE5LjUwNjQ0NSAxNS43NDAyODMgLTE4Ljc2MzkxNlExNy42NDY3NzYgLTE4LjAyODA3NiAxOS4wNTgyNTIgLTE2LjY4MzQ5NlEyMC40Njk3MjcgLTE1LjM0NTYwNSAyMS4yNTkwODEgLTEzLjU0NjE0M1EyMi4wNTUxMjYgLTExLjc1MzM2OSAyMi4wNTUxMjYgLTkuNTkyNjc1MlEyMi4wNTUxMjYgLTcuNDUyMDUwNyAyMS4yNTkwODEgLTUuNjI1ODMwMlEyMC40Njk3MjcgLTMuODA2Mjk4NyAxOS4wNTgyNTIgLTIuNDc1MDk3N1ExNy42NDY3NzYgLTEuMTUwNTg1OSAxNS43NDAyODMgLTAuNDA4MDU2NjVRMTMuODMzNzg5IDAuMzI3NzgzMiAxMS41OTI4MjIgMC4zMjc3ODMyWk0xMS41NjYwNjQgLTMuNDUxNzU3N1ExMi44NTA0MzkgLTMuNDUxNzU3NyAxMy45MzQxMzEgLTMuODg2NTcyMVExNS4wMTc4MjIgLTQuMzI4MDc1OSAxNS44MzM5MzYgLTUuMTUwODc4OVExNi42NTY3MzggLTUuOTczNjgxNCAxNy4xMTE2MiAtNy4wOTc1MDk5UTE3LjU2NjUwNCAtOC4yMjEzMzczIDE3LjU2NjUwNCAtOS41OTI2NzUyUTE3LjU2NjUwNCAtMTAuOTU3MzI0IDE3LjExMTYyIC0xMi4wODExNTJRMTYuNjU2NzM4IC0xMy4yMDQ5OCAxNS44NDczMTQgLTE0LjAyNzc4M1ExNS4wNDQ1OCAtMTQuODUwNTg2IDEzLjk0NzUxIC0xNS4yODU0UTEyLjg1MDQzOSAtMTUuNzI2OTA0IDExLjU2NjA2NCAtMTUuNzI2OTA0UTEwLjI3NSAtMTUuNzI2OTA0IDkuMTkxMzA4IC0xNS4yODU0UTguMTA3NjE3NCAtMTQuODUwNTg2IDcuMjg0ODE0NCAtMTQuMDI3NzgzUTYuNDY4NzAwOSAtMTMuMjA0OTggNi4wMTM4MTgzIC0xMi4wODExNTJRNS41NTg5MzU2IC0xMC45NTczMjQgNS41NTg5MzU2IC05LjU5MjY3NTJRNS41NTg5MzU2IC04LjI0ODA5NTUgNi4wMTM4MTgzIC03LjExMDg4ODVRNi40Njg3MDA5IC01Ljk3MzY4MTQgNy4yNzE0MzUzIC01LjE1MDg3ODlROC4wODA4NTkyIC00LjMyODA3NTkgOS4xNzc5Mjk5IC0zLjg4NjU3MjFRMTAuMjc1IC0zLjQ1MTc1NzcgMTEuNTY2MDY0IC0zLjQ1MTc1NzdaIi8+Cgk8cGF0aCBmaWxsPSIjRkZGRkZGIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyODAuOTkgMTI0KSIgZD0iTTIuMjc0NDE0MSAwTDIuMjc0NDE0MSAtMTkuMTc4NjYxTDUuOTQ2OTIzNyAtMTkuMTc4NjYxTDE3LjI1ODc4OSAtNS4zNzE2MzA3TDE1LjQ3OTM5NCAtNS4zNzE2MzA3TDE1LjQ3OTM5NCAtMTkuMTc4NjYxTDE5Ljg2NzY3NiAtMTkuMTc4NjYxTDE5Ljg2NzY3NiAwTDE2LjIyMTkyNCAwTDQuODc2NjExMiAtMTMuODA3MDMxTDYuNjU2MDA1OSAtMTMuODA3MDMxTDYuNjU2MDA1OSAwTDIuMjc0NDE0MSAwWiIvPjwvZz4KICAgIDwvZz4KPC9nPgo8L3N2Zz4=" width="640" height="264" alt="">
+</div>
+<script>
+  (function(){
+    function hide(){var el=document.getElementById('sureview-loader');if(!el)return;el.classList.add('done');setTimeout(function(){el.remove()},350);}
+    if(document.readyState==='complete')hide();else window.addEventListener('load',hide);
+    setTimeout(hide,8000);
+  })();
+</script>
+
+
+<!-- ══════════════════════════════ MODE SELECT SCREEN ══════════════════════ -->
+<div class="mode-screen" id="modeScreen">
+  <div class="mode-title">CUBE MARKING COACH</div>
+  <div class="mode-headline">MC &amp; SHORT <span>ANSWER COACH</span></div>
+
+  <!-- Student name -->
+  <div style="width:100%;max-width:580px;margin-bottom:20px;">
+    <div class="selector-label">Your Name</div>
+    <input type="text" id="studentNameInput" placeholder="First name + initial  e.g. Sue W"
+      value=""
+      oninput="state.studentName=mcSafeName(this.value);var _r=document.getElementById('nameRecordedAs');if(_r)_r.textContent=state.studentName?'· recorded as '+state.studentName:'';localStorage.setItem('cube_student_name',this.value.trim())"
+      style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;padding:11px 14px;outline:none;"/>
+    <div style="font-size:11px;color:var(--muted);margin-top:5px;">Used for the class leaderboard — first name + surname initial only <span id="nameRecordedAs" style="color:var(--accent);font-weight:700;"></span></div>
+  </div>
+
+  <!-- Subject: locked label (from landing page) OR multi-select pills (direct access) -->
+  <div style="width:100%;max-width:580px;margin-bottom:20px;">
+    <div class="selector-label">Subject
+      <span id="subjectHint" style="font-size:10px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted);"> (select one or more)</span>
+    </div>
+    <!-- Locked: single subject from URL param -->
+    <div id="subjectLocked" style="display:none;background:var(--surface2);border:1px solid var(--border);
+         border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;
+         font-weight:600;padding:11px 16px;"></div>
+    <!-- Free: multi-select pills -->
+    <div id="subjectDropdown" class="sheet-wrap">
+      <button type="button" class="selector-summary-btn" onclick="toggleSelectorSheet(this)">
+        <span class="sel-text" id="subjectSummary">Earth &amp; Environmental Science</span><span class="arrow">▼</span>
+      </button>
+      <div class="subject-pills" id="subjectPills">
+        <!-- Populated by JS -->
+      </div>
+      <select id="subjectSelect" style="display:none;" onchange="onSubjectChange()">
+        <option value="EES">Earth &amp; Environmental Science</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="module-pills-wrap sheet-wrap">
+    <div class="selector-label">Module / Topic <span style="font-size:10px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted);">(select one or more)</span></div>
+    <button type="button" class="selector-summary-btn" onclick="toggleSelectorSheet(this)">
+      <span class="sel-text" id="moduleSummary">All Modules</span><span class="arrow">▼</span>
+    </button>
+    <div class="module-pills" id="modulePills">
+      <!-- Populated by JS on subject change -->
+    </div>
+  </div>
+
+  <div class="year-pills-wrap sheet-wrap">
+    <div class="selector-label">Year <span style="font-size:10px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted);">(select one or more)</span></div>
+    <button type="button" class="selector-summary-btn" onclick="toggleSelectorSheet(this)">
+      <span class="sel-text" id="yearSummary">All Years</span><span class="arrow">▼</span>
+    </button>
+    <div class="year-pills" id="yearPills">
+      <!-- Populated by JS on subject change -->
+    </div>
+  </div>
+
+  <!-- Question filter mode -->
+  <div class="filter-mode-wrap">
+    <div class="selector-label">Question Selection Mode</div>
+    <div class="filter-mode-cards" id="filterModeCards">
+      <div class="filter-mode-card active" data-mode="random" onclick="selectFilterMode(this)">
+        <div class="filter-mode-icon">🎲</div>
+        <div class="filter-mode-label">Random</div>
+        <div class="filter-mode-desc">Shuffle from selected filters</div>
+      </div>
+      <div class="filter-mode-card" data-mode="wrong" onclick="selectFilterMode(this)">
+        <div class="filter-mode-icon">❌</div>
+        <div class="filter-mode-label">Got Wrong</div>
+        <div class="filter-mode-desc">Questions you previously got wrong (last attempt)</div>
+      </div>
+      <div class="filter-mode-card" data-mode="notattempted" onclick="selectFilterMode(this)">
+        <div class="filter-mode-icon">🆕</div>
+        <div class="filter-mode-label">Not Attempted</div>
+        <div class="filter-mode-desc">Questions you've never tried before</div>
+      </div>
+    </div>
+    <div class="filter-mode-slow-notice" id="filterModeSlowNotice">
+      ⏳ This mode checks your history in the spreadsheet — may take a few extra seconds to start.
+      Requires your name to be entered above.
+    </div>
+  </div>
+
+  <div class="filter-summary" id="filterSummary"></div>
+  <div class="start-bar">
+    <div class="count-hint" id="countHint">Loading…</div>
+    <button class="btn-start" id="btnStart" onclick="startSession()" disabled>START SESSION</button>
+  </div>
+  <div class="loading-msg" id="loadingMsg"></div>
+  <!-- Debug button — only shown when ?debug=1 is in the URL -->
+  <button id="btnDebug" onclick="runDebug()"
+    style="display:none;margin-top:14px;background:transparent;border:1px solid rgba(78,205,196,0.35);
+           border-radius:20px;color:var(--accent2);font-family:'DM Sans',sans-serif;
+           font-size:11px;font-weight:600;padding:5px 16px;cursor:pointer;">
+    🔍 Debug: Test History Fetch
+  </button>
+  <pre id="debugOut"
+    style="display:none;margin-top:10px;width:100%;max-width:580px;
+           background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+           padding:12px;font-size:10px;color:var(--accent2);white-space:pre-wrap;
+           word-break:break-all;font-family:monospace;text-align:left;"></pre>
+
+</div>
+
+<!-- ══════════════════════════════ SESSION SCREEN ══════════════════════════ -->
+<div class="session-screen" id="sessionScreen">
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="logo-badge">CUBE</div>
+      <div class="topbar-title">
+        MC &amp; Short Answer Coach
+        <small id="topbarSubject">Earth &amp; Environmental Science</small>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="chip chip-module" id="chipModule">All Modules</span>
+      <span class="chip chip-streak" id="chipStreak">🔥 0</span>
+      <span class="chip chip-xp"     id="chipXP">⚡ 0 XP</span>
+      <button class="btn-exit" onclick="exitSession()">✕ Exit</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+
+    <!-- Question card -->
+    <div>
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span id="progressLabel">Q 1 of 0</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-bg"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+
+      <div class="q-card" id="questionCard">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Side panel -->
+    <div class="side-panel">
+      <div class="panel-card">
+        <div class="panel-title">Session Stats</div>
+        <div class="stat-row"><span>Correct</span>  <span class="stat-val good"    id="statCorrect">0</span></div>
+        <div class="stat-row"><span>Attempted</span><span class="stat-val neutral" id="statAttempted">0</span></div>
+        <div class="stat-row"><span>Accuracy</span> <span class="stat-val good"    id="statAccuracy">—</span></div>
+        <div class="stat-row"><span>Best Streak</span><span class="stat-val neutral" id="statStreak">0</span></div>
+        <div class="stat-row"><span>Session XP</span><span class="stat-val neutral" id="statXP">0</span></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">Error Patterns</div>
+        <div id="errorPanel">
+          <div style="font-size:12px;color:var(--muted)">No errors yet — keep going!</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ── CUBE access-code wallet · wallet-v1.0 ─────────────────────── */
+/* CUBE access-code wallet · wallet-v1.0 · 2026-08-27
+   Self-contained. Only global is window.CUBEAccess.
+   Stores MULTIPLE codes (one per subject) so a student taking several
+   subjects enters each code once per device and never again.
+   While ACCESS_GATE is off the modal offers "Continue without a code";
+   that escape hatch disappears by itself the moment the gate is turned on,
+   with no redeploy needed. */
+window.CUBEAccess = (function () {
+  "use strict";
+
+  var STORE = "cubeAccessCodes";
+  var STORE_V = 1;
+  var GATE_CACHE = "cubeGateStatus";
+  var WORKER = "https://cube-proxy.alan-3e2.workers.dev";
+
+  /* Subject aliasing — the landing page, the coaches and CUBE_ACCESS do NOT
+     all spell subjects the same way (BusS vs BS, HlthM vs HM, ComFam vs CF,
+     EngS vs ES, Geo vs GEO ...). Mirrors KV_SUBJECT_MAP in the Worker. */
+  var ALIAS = {
+    EES: "EES",
+    BIO: "BIO", BIOLOGY: "BIO",
+    INVSCI: "INVSCI", INVESTIGATINGSCIENCE: "INVSCI",
+    CHEM: "CHEM", CHEMISTRY: "CHEM",
+    PHYS: "PHYS", PHYSICS: "PHYS",
+    BS: "BS", BUSS: "BS", BUSINESSSTUDIES: "BS",
+    HM: "HM", HLTHM: "HM",
+    ES: "ES", ENGS: "ES",
+    CF: "CF", COMFAM: "CF",
+    LEG: "LEG", LEGAL: "LEG", LS: "LEG",
+    VISART: "VISART", VA: "VISART", VISARTS: "VISART",
+    ANCH: "ANCH", ANCHIST: "ANCH", AHIS: "ANCH", AHIST: "ANCH",
+    MHIST: "MHIST", MODH: "MHIST", MODERNHIST: "MHIST", MODERNHISTORY: "MHIST",
+    HOSP: "HOSP", HOSPITALITY: "HOSP",
+    SOR2: "SOR2", SOR: "SOR2",
+    ECON: "ECON", ECONOMICS: "ECON",
+    GEO: "GEO", GEOGRAPHY: "GEO",
+    MUS1: "MUS1", MUSIC1: "MUS1"
+  };
+
+  function canon(s) {
+    var k = String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return ALIAS[k] || k;
+  }
+
+  function normCode(s) {
+    return String(s || "").toUpperCase().replace(/\s+/g, "").trim();
+  }
+
+  function normClass(s) {
+    return String(s || "").trim().toUpperCase();
+  }
+
+  // wallet-v1.1 — the class the CURRENT PAGE is acting as (config.studentClass,
+  // else the ?class= param). "" when the page carries no class.
+  function pageClass() {
+    try {
+      return (window.config && window.config.studentClass) ||
+             new URLSearchParams(window.location.search).get("class") || "";
+    } catch (e) { return ""; }
+  }
+
+  // wallet-v1.1 — is per-class scoping on? Read from the cached /access status
+  // (populated by gateStatus); default OFF so gate-off behaviour is unchanged.
+  function classGateOn() {
+    try {
+      var d = JSON.parse(sessionStorage.getItem(GATE_CACHE) || "null");
+      return !!(d && d.classGate);
+    } catch (e) { return false; }
+  }
+
+  /* ── storage ─────────────────────────────────────────────────────────── */
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      if (!raw) return [];
+      var o = JSON.parse(raw);
+      if (Array.isArray(o)) return o;                 // pre-v1 tolerance
+      if (o && Array.isArray(o.codes)) return o.codes;
+      return [];
+    } catch (e) { return []; }
+  }
+
+  function save(list) {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ v: STORE_V, codes: list }));
+    } catch (e) { /* private mode / quota — wallet degrades to per-session */ }
+  }
+
+  function all() { return load().slice(); }
+
+  function codeFor(subject) {
+    var want = canon(subject);
+    if (!want) return "";
+    var list = load();
+    var gateOn = classGateOn();
+    var pc = normClass(pageClass());
+    for (var i = 0; i < list.length; i++) {
+      if (canon(list[i].subject) !== want) continue;
+      // wallet-v1.1 — when the class gate is on and BOTH the page and the held
+      // code carry a class, they must match. A page with no class (browse /
+      // whole cohort) never filters — mirrors the worker's fail-open.
+      if (gateOn && pc !== "" && normClass(list[i].cls) !== "" && normClass(list[i].cls) !== pc) continue;
+      return list[i].code || "";
+    }
+    return "";
+  }
+
+  function recordFor(subject) {
+    var want = canon(subject);
+    var list = load();
+    var gateOn = classGateOn();
+    var pc = normClass(pageClass());
+    for (var i = 0; i < list.length; i++) {
+      if (canon(list[i].subject) !== want) continue;
+      if (gateOn && pc !== "" && normClass(list[i].cls) !== "" && normClass(list[i].cls) !== pc) continue;
+      return list[i];
+    }
+    return null;
+  }
+
+  function put(rec) {
+    if (!rec || !rec.code) return;
+    var list = load();
+    var code = normCode(rec.code);
+    var subj = canon(rec.subject);
+    // wallet-v1.1 — never the same code twice; when the class gate is on keep
+    // one entry per (subject, class) so sibling classes coexist ("treated like
+    // a new subject"), otherwise one per subject (v1.0 behaviour).
+    var cls = normClass(rec.cls);
+    var gateOn = classGateOn();
+    list = list.filter(function (r) {
+      if (normCode(r.code) === code) return false;
+      if (gateOn) return !(canon(r.subject) === subj && normClass(r.cls) === cls);
+      return canon(r.subject) !== subj;
+    });
+    list.push({
+      code: code,
+      subject: subj,
+      cls: rec.cls || "",
+      label: rec.label || "",
+      t: Date.now()
+    });
+    save(list);
+  }
+
+  function forget(code) {
+    var c = normCode(code);
+    save(load().filter(function (r) { return normCode(r.code) !== c; }));
+  }
+
+  function clearAll() { save([]); }
+
+  /* ── gate status (cached per tab) ─────────────────────────────────────── */
+
+  function gateStatus() {
+    var cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem(GATE_CACHE) || "null"); } catch (e) {}
+    if (cached && typeof cached.gate === "string") return Promise.resolve(cached);
+    return fetch(WORKER + "/access")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        try { sessionStorage.setItem(GATE_CACHE, JSON.stringify(d)); } catch (e) {}
+        return d;
+      })
+      .catch(function () { return { gate: "off", accessBound: false, usageBound: false }; });
+  }
+
+  function gateIsOn() {
+    return gateStatus().then(function (d) { return d && d.gate === "on"; });
+  }
+
+  /* ── validation against the Worker ────────────────────────────────────── */
+
+  function validate(code) {
+    var c = normCode(code);
+    if (!c) return Promise.resolve({ ok: false, reason: "empty" });
+    return fetch(WORKER + "/access?code=" + encodeURIComponent(c))
+      .then(function (r) { return r.json().then(function (d) { return { status: r.status, body: d }; }); })
+      .then(function (x) {
+        var d = x.body || {};
+        if (x.status === 200 && d.ok) {
+          return { ok: true, code: c, kind: d.kind || "class", subject: d.subject || "", subjectName: d.subjectName || "", classGate: d.classGate || false, cls: d.class || "", label: d.label || "" };
+        }
+        return { ok: false, reason: d.error || "invalid" };
+      })
+      .catch(function () { return { ok: false, reason: "offline" }; });
+  }
+
+  /* ── modal ───────────────────────────────────────────────────────────── */
+
+  var CSS_ID = "cube-access-css";
+  var CSS = [
+    '.cubeac-ov{position:fixed;inset:0;background:rgba(6,8,12,.82);backdrop-filter:blur(3px);',
+    'z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px;}',
+    '.cubeac-bx{background:#14171d;color:#e8eaf0;border:1px solid rgba(255,255,255,.14);border-radius:14px;',
+    'max-width:420px;width:100%;padding:22px 22px 18px;box-shadow:0 18px 60px rgba(0,0,0,.6);',
+    'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}',
+    '.cubeac-h{font-size:17px;font-weight:800;margin:0 0 6px;color:#f0c14b;letter-spacing:.2px;}',
+    '.cubeac-p{font-size:13.5px;line-height:1.5;margin:0 0 14px;color:#aeb4c0;}',
+    '.cubeac-in{width:100%;box-sizing:border-box;padding:12px 13px;font-size:16px;letter-spacing:1.5px;',
+    'text-transform:uppercase;background:#0d1015;color:#fff;border:1.5px solid rgba(255,255,255,.18);',
+    'border-radius:9px;outline:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}',
+    '.cubeac-in:focus{border-color:#f0c14b;}',
+    '.cubeac-in.bad{border-color:#e0553f;}',
+    '.cubeac-msg{font-size:12.5px;min-height:17px;margin:8px 2px 0;color:#e0553f;line-height:1.4;}',
+    '.cubeac-msg.ok{color:#5fd08a;}',
+    '.cubeac-row{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap;}',
+    '.cubeac-b{flex:1;min-width:120px;padding:11px 14px;font-size:14px;font-weight:700;border-radius:9px;',
+    'border:0;cursor:pointer;font-family:inherit;}',
+    '.cubeac-b.go{background:#f0c14b;color:#1a1a1a;}',
+    '.cubeac-b.go:disabled{opacity:.45;cursor:default;}',
+    '.cubeac-b.sk{background:transparent;color:#8b93a1;border:1.5px solid rgba(255,255,255,.16);}',
+    '.cubeac-sm{font-size:11.5px;color:#767d8b;margin-top:12px;line-height:1.45;}'
+  ].join("");
+
+  function injectCss() {
+    if (document.getElementById(CSS_ID)) return;
+    var s = document.createElement("style");
+    s.id = CSS_ID;
+    s.textContent = CSS;
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  /* Shows the code prompt. Resolves with the code string, or "" if the
+     student chose to continue without one (only offered while gate is off). */
+  function promptFor(subject, opts) {
+    opts = opts || {};
+    var subjLabel = opts.subjectName || canon(subject) || "this subject";
+
+    return gateIsOn().then(function (on) {
+      injectCss();
+      return new Promise(function (resolve) {
+        var ov = document.createElement("div");
+        ov.className = "cubeac-ov";
+        ov.innerHTML =
+          '<div class="cubeac-bx" role="dialog" aria-modal="true">' +
+            '<div class="cubeac-h">Enter your class code</div>' +
+            '<div class="cubeac-p">Your teacher has given your class a code for <b>' +
+              esc(subjLabel) + '</b>. Enter it once — this device will remember it.</div>' +
+            '<input class="cubeac-in" type="text" autocomplete="off" autocapitalize="characters" ' +
+              'spellcheck="false" placeholder="e.g. BS1-XTVG" maxlength="24">' +
+            '<div class="cubeac-msg"></div>' +
+            '<div class="cubeac-row">' +
+              '<button class="cubeac-b go" disabled>Check code</button>' +
+              (on ? "" : '<button class="cubeac-b sk">Continue without</button>') +
+            '</div>' +
+            '<div class="cubeac-sm">Taking more than one subject? Each subject has its own code — ' +
+              'you will be asked once for each.</div>' +
+          '</div>';
+        document.body.appendChild(ov);
+
+        var input = ov.querySelector(".cubeac-in");
+        var msg   = ov.querySelector(".cubeac-msg");
+        var go    = ov.querySelector(".cubeac-b.go");
+        var skip  = ov.querySelector(".cubeac-b.sk");
+
+        function done(val) { try { ov.remove(); } catch (e) {} resolve(val); }
+
+        input.addEventListener("input", function () {
+          input.classList.remove("bad");
+          msg.textContent = "";
+          msg.className = "cubeac-msg";
+          go.disabled = normCode(input.value).length < 4;
+        });
+        input.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" && !go.disabled) go.click();
+        });
+
+        go.addEventListener("click", function () {
+          var c = normCode(input.value);
+          go.disabled = true;
+          msg.className = "cubeac-msg";
+          msg.textContent = "Checking…";
+          validate(c).then(function (res) {
+            if (res.ok) {
+              // subjectgate-v1.0 — a class code must match THIS page's subject.
+              // Staff/master passes carry an empty subject and stay exempt.
+              if (res.kind === "class" && res.subject && canon(res.subject) !== canon(subject)) {
+                input.classList.add("bad");
+                go.disabled = false;
+                msg.className = "cubeac-msg";
+                msg.textContent = "That code is for " + (res.subjectName || res.subject) +
+                  ", not " + subjLabel + " — ask your teacher for your " + subjLabel + " code.";
+                return;
+              }
+              // classgate-v1.0 — a class code must match THIS page's class, but only when
+              // the worker reports the class gate is on (res.classGate). Whole-cohort codes
+              // (empty cls) and pages with no class are exempt.
+              var pageClass = (window.config && config.studentClass) || new URLSearchParams(location.search).get("class") || "";
+              if (res.classGate && res.kind === "class" && res.cls && pageClass &&
+                  String(res.cls).trim().toUpperCase() !== String(pageClass).trim().toUpperCase()) {
+                input.classList.add("bad");
+                go.disabled = false;
+                msg.className = "cubeac-msg";
+                msg.textContent = "That code is for " + res.cls + ", not " + pageClass + " — use your own class's code.";
+                return;
+              }
+              put({ code: res.code, subject: res.subject || subject, cls: res.cls, label: res.label });
+              msg.className = "cubeac-msg ok";
+              msg.textContent = "✓ " + (res.label || res.cls || res.subject || "Code accepted");
+              setTimeout(function () { done(res.code); }, 620);
+            } else {
+              input.classList.add("bad");
+              go.disabled = false;
+              msg.className = "cubeac-msg";
+              msg.textContent = res.reason === "offline"
+                ? "Could not reach the server — check your connection and try again."
+                : "That code was not recognised. Check it with your teacher.";
+            }
+          });
+        });
+
+        if (skip) skip.addEventListener("click", function () { done(""); });
+
+        setTimeout(function () { try { input.focus(); } catch (e) {} }, 60);
+      });
+    });
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  /* Returns a code for the subject, prompting only if none is held.
+     Always resolves — "" means "no code, proceed anyway" (gate off). */
+  function ensure(subject, opts) {
+    // wallet-v1.1 — make sure the class-gate flag is cached before deciding
+    // whether the held code counts for THIS class.
+    return gateStatus().then(function () {
+      var have = codeFor(subject);
+      if (have) return have;
+      return promptFor(subject, opts);
+    });
+  }
+
+  /* Convenience for GET URLs: returns "&code=XXX" or "". */
+  function qs(subject) {
+    var c = codeFor(subject);
+    return c ? "&code=" + encodeURIComponent(c) : "";
+  }
+
+  /* Convenience for fetch headers. */
+  function headers(subject) {
+    var c = codeFor(subject);
+    return c ? { "X-Access-Code": c } : {};
+  }
+
+  return {
+    version: "wallet-v1.1",
+    canon: canon,
+    all: all,
+    codeFor: codeFor,
+    recordFor: recordFor,
+    put: put,
+    forget: forget,
+    clearAll: clearAll,
+    validate: validate,
+    gateStatus: gateStatus,
+    gateIsOn: gateIsOn,
+    prompt: promptFor,
+    ensure: ensure,
+    qs: qs,
+    headers: headers
+  };
+})();
+</script>
+<script src="../cube-wallet-plus.js?v=20261223"></script>
+<script>/* codesV2-v1.0 */window.addEventListener("cube:code",function(e){try{if(e.detail&&e.detail.cls)state.studentClass=e.detail.cls}catch(x){}});</script>
+<script>
+/* wallet-v1.0 — per-subject code on /questions. The MC coach can query several
+   subjects at once, so the code is resolved inside the loop, per subject. */
+function cubeCodeQS(subj){
+  try { return (window.CUBEAccess && window.CUBEAccess.qs(subj)) || ""; }
+  catch(e){ return ""; }
+}
+(function(){
+  try {
+    var p = new URLSearchParams(window.location.search);
+    var subj = p.get("subject") || "";
+    if (!subj || !window.CUBEAccess) return;
+    // wallet-v1.1 — always defer to ensure() on load; it awaits the gate status
+    // and re-prompts when the held code is for a DIFFERENT class than this page.
+    window.addEventListener("load", function(){
+      setTimeout(function(){ window.CUBEAccess.ensure(subj); }, 400);
+    });
+  } catch(e){}
+})();
+
+function mcSafeName(n){var p=String(n||"").trim().split(/\s+/).filter(Boolean);if(!p.length)return"";var f=p[0].slice(0,20);return p.length<2?f:f+" "+p[p.length-1].charAt(0).toUpperCase()}function cubeHdrs(extra){var h=Object.assign({},extra||{});try{var subj=(new URLSearchParams(window.location.search)).get("subject")||"";var a=(window.CUBEAccess&&window.CUBEAccess.headers(subj))||{};Object.keys(a).forEach(function(k){h[k]=a[k];})}catch(e){}return h}const WORKER_URL="https://cube-proxy.alan-3e2.workers.dev",MC_LOG_WEBHOOK_URL="",LB_WEBHOOK_URL="",DEBUG_MODE="1"===new URLSearchParams(window.location.search).get("debug"),LATEST_HSC_YEAR=2025,SUBJECT_CONFIG={EES:{name:"Earth & Environmental Science",logCode:"EES",hasMC:!0,syllabusFrom:2019,mcYears:[2025,2024,2023,2022,2021,2020,2019,2018,2017,2016,2015,2014,2013,2012,2011],modules:["M5","M6","M7","M8"],moduleLabels:{ALL:"All Modules",M5:"M5 — Earth's Processes",M6:"M6 — Hazards",M7:"M7 — Climate Science",M8:"M8 — Resource Management"}},BIO:{name:"Biology",logCode:"BIO",hasMC:!0,syllabusFrom:2019,modules:["M5","M6","M7","M8"],moduleLabels:{ALL:"All Modules",M5:"M5 — Heredity",M6:"M6 — Genetic Change",M7:"M7 — Infectious Disease",M8:"M8 — Non-infectious Disease"}},INVSCI:{name:"Investigating Science",logCode:"InvSci",hasMC:!0,syllabusFrom:2019,modules:["M5","M6","M7","M8"],moduleLabels:{ALL:"All Modules",M5:"M5 — Scientific Investigations",M6:"M6 — Technologies",M7:"M7 — Fact or Fallacy?",M8:"M8 — Science and Society"}},CHEM:{name:"Chemistry",logCode:"Chem",hasMC:!0,syllabusFrom:2019,modules:["M5","M6","M7","M8"],moduleLabels:{ALL:"All Modules",M5:"M5 — Equilibrium & Acid Reactions",M6:"M6 — Acid/Base Reactions",M7:"M7 — Organic Chemistry",M8:"M8 — Applying Chemical Ideas"}},PHYS:{name:"Physics",logCode:"PHYS",hasMC:!0,syllabusFrom:2019,modules:["M5","M6","M7","M8"],moduleLabels:{ALL:"All Modules",M5:"M5 — Advanced Mechanics",M6:"M6 — Electromagnetism",M7:"M7 — The Nature of Light",M8:"M8 — From the Universe to the Atom"}},BS:{name:"Business Studies",logCode:"BusS",hasMC:!0,syllabusFrom:2012,modules:["T1","T2","T3","T4"],moduleLabels:{ALL:"All Topics",T1:"T1 — Operations",T2:"T2 — Marketing",T3:"T3 — Finance",T4:"T4 — Human Resources"}},HM:{name:"Health & Movement Science",logCode:"HlthM",hasMC:!0,syllabusFrom:2026,mcYears:[2025,2024,2023,2022,2021,2020],modules:["HAG","TIP"],moduleLabels:{ALL:"All Topics",HAG:"HAG — Health in an Australian & Global Context",TIP:"TIP — Training for Improved Performance"}},ES:{name:"Engineering Studies",logCode:"EngS",hasMC:!0,syllabusFrom:2013,mcYears:[2025,2024,2023,2022,2021,2020,2019,2018,2017,2016,2015],modules:["T1","T2","T3","T4"],moduleLabels:{ALL:"All Modules",T1:"T1 — Civil Structures",T2:"T2 — Personal and Public Transport",T3:"T3 — Aeronautical Engineering",T4:"T4 — Telecommunications Engineering"}},CF:{name:"Community & Family Studies",logCode:"ComFam",hasMC:!0,syllabusFrom:2024,mcYears:[2025,2024,2023,2022,2021,2020,2019,2018,2017],modules:["T1","T2","T3"],moduleLabels:{ALL:"All Topics",T1:"T1 — Research Methodology",T2:"T2 — Groups in Context",T3:"T3 — Parenting & Caring"}},LEG:{name:"Legal Studies",logCode:"LS",hasMC:!0,syllabusFrom:2011,modules:["T1","T2"],moduleLabels:{ALL:"All Topics",T1:"T1 — Crime",T2:"T2 — Human Rights"}},VISART:{name:"Visual Arts",logCode:"VISART",hasMC:!1,syllabusFrom:2018,modules:["T1","T2","T3","T4"],moduleLabels:{ALL:"All Topics",T1:"T1 — Art Making",T2:"T2 — Art Criticism",T3:"T3 — Art History",T4:"T4 — Frames"}},ANCH:{name:"Ancient History",logCode:"AHis",hasMC:!1,syllabusFrom:2019,modules:["T1","T2","T3","T4"],moduleLabels:{ALL:"All Topics",T1:"T1 — Personalities in Their Time",T2:"T2 — Historical Periods",T3:"T3 — Cities of Vesuvius",T4:"T4 — Empires"}},MHIST:{name:"Modern History",logCode:"MHIST",hasMC:!1,syllabusFrom:2019,modules:["CORE","NS","PC","CMW"],moduleLabels:{ALL:"All Topics",CORE:"Core — Power & Authority 1919–1946",NS:"National Studies",PC:"Peace & Conflict",CMW:"Change in the Modern World"}},HOSP:{name:"Hospitality (Kitchen Operations and Cookery)",logCode:"Hosp",hasMC:!0,syllabusFrom:2021,mcYears:[2024,2023,2022,2021],modules:["T1","T2","T3","T4"],moduleLabels:{ALL:"All Topics",T1:"T1 — Hygiene",T2:"T2 — Safety (WHS)",T3:"T3 — Working in the Industry",T4:"T4 — Kitchen Operations & Cookery"}},SOR2:{name:"Studies of Religion II",logCode:"SOR2",hasMC:!0,syllabusFrom:2011,modules:["S1"],moduleLabels:{ALL:"All Topics",S1:"S1 — Religion & Belief Systems in Australia post-1945"}},ECON:{name:"Economics",logCode:"ECON",hasMC:!0,syllabusFrom:2011,modules:["T1","T2","T3","T4"],moduleLabels:{ALL:"All Topics",T1:"T1 — The Global Economy",T2:"T2 — Australia's Place in the Global Economy",T3:"T3 — Economic Issues",T4:"T4 — Economic Policies & Management"}},GEO:{name:"Geography",logCode:"Geo",hasMC:!0,syllabusFrom:2025,mcYears:[2025,2024,2023],modules:["M1","M2","M3","M4"],moduleLabels:{ALL:"All Topics",M1:"M1 — Global Sustainability",M2:"M2 — Geographical Tools",M3:"M3 — Rural & Urban Places",M4:"M4 — Ecosystems & Global Biodiversity"}}};let state={subjects:["EES"],subject:"EES",lockedSubject:!1,modules:["ALL"],years:["all"],filterMode:"random",source:"all",studentName:mcSafeName(localStorage.getItem("cube_student_name")||""),studentClass:"",questions:[],queue:[],currentIdx:0,answered:!1,streak:0,bestStreak:0,sessionXP:0,totalCorrect:0,totalAttempted:0,errorCounts:{guessed:0,misread:0,noknowledge:0},pendingWrong:null,reportedQs:{}};const FIRST_ATTEMPT_XP=5,REPEAT_ATTEMPT_XP=2,WRONG_REFLECTION_XP=1,STREAK_BONUS_AT=5,STREAK_BONUS_XP=3;function toggleSelectorSheet(btn){const wrap=btn.closest(".sheet-wrap");if(!wrap)return;const nowOpen=wrap.classList.toggle("open"),arrow=btn.querySelector(".arrow");arrow&&(arrow.textContent=nowOpen?"▲":"▼"),nowOpen&&document.querySelectorAll(".sheet-wrap.open").forEach(w=>{if(w!==wrap){w.classList.remove("open");const a2=w.querySelector(".arrow");a2&&(a2.textContent="▼")}})}function summaryModulesText(){return state.modules.includes("ALL")?"All Modules":state.modules.join(", ")}function summaryYearsText(){return state.years.includes("all")?"All Years":state.years.map(y=>"other"===y?"Other":y).sort().join(", ")}function summarySubjectsText(){const codes=state.lockedSubject?[state.subject]:state.subjects;return 1===codes.length?SUBJECT_CONFIG[codes[0]]?.name||codes[0]:codes.length+" subjects: "+codes.join(", ")}function updateSelectorSummaries(){const set=(id,txt)=>{const el=document.getElementById(id);el&&(el.textContent=txt)};set("subjectSummary",summarySubjectsText()),set("moduleSummary",summaryModulesText()),set("yearSummary",summaryYearsText()),set("filterSummary",summarySubjectsText()+" · "+summaryModulesText()+" · "+summaryYearsText()+" · "+{random:"Random",wrong:"Got Wrong",notattempted:"Not Attempted"}[state.filterMode])}function filtersStorageKey(){return"cube_mc_filters_"+(state.lockedSubject?[state.subject]:[...state.subjects].sort()).join("+")}function saveFilters(){try{localStorage.setItem(filtersStorageKey(),JSON.stringify({modules:state.modules,years:state.years,filterMode:state.filterMode}))}catch{}}function restoreFilters(){try{const raw=localStorage.getItem(filtersStorageKey());if(!raw)return;const f=JSON.parse(raw);if(Array.isArray(f.modules)&&f.modules.length&&(state.modules=f.modules),Array.isArray(f.years)&&f.years.length){const valid=new Set(["all","other"]);(state.lockedSubject?[state.subject]:state.subjects).forEach(c=>subjectYears(c).forEach(y=>valid.add(String(y))));const kept=f.years.filter(y=>valid.has(String(y)));state.years=kept.length?kept:["all"]}if(["random","wrong","notattempted"].includes(f.filterMode)){state.filterMode=f.filterMode;const card=document.querySelector(`.filter-mode-card[data-mode="${f.filterMode}"]`);if(card){document.querySelectorAll(".filter-mode-card").forEach(c=>c.classList.remove("active")),card.classList.add("active");const notice=document.getElementById("filterModeSlowNotice");notice&&notice.classList.toggle("show","random"!==f.filterMode)}}}catch{}}function renderSubjectPills(){const wrap=document.getElementById("subjectPills");wrap&&(wrap.innerHTML=Object.entries(SUBJECT_CONFIG).filter(([,cfg])=>!1!==cfg.hasMC).map(([code,cfg])=>`\n    <div class="subject-pill${state.subjects.includes(code)?" active":""}"\n         data-subject="${code}" onclick="toggleSubject(this)">\n      ${cfg.name}\n    </div>\n  `).join(""))}function toggleSubject(el){const code=el.dataset.subject,idx=state.subjects.indexOf(code);if(idx>=0){if(1===state.subjects.length)return;state.subjects.splice(idx,1),el.classList.remove("active")}else state.subjects.push(code),el.classList.add("active");renderModulePills(),state.years=["all"],renderYearPills(),prefetchAndCount()}function getUnionModules(){if(state.lockedSubject){const cfg=SUBJECT_CONFIG[state.subject];return{ALL:cfg.moduleLabels.ALL,...Object.fromEntries(cfg.modules.map(m=>[m,cfg.moduleLabels[m]||m]))}}const result={ALL:"All Modules / Topics"};for(const code of state.subjects){const cfg=SUBJECT_CONFIG[code];if(cfg)for(const m of cfg.modules)result[m]||(result[m]=cfg.moduleLabels[m]||m)}return result}function renderModulePills(){const mods=getUnionModules(),pills=document.getElementById("modulePills"),validKeys=Object.keys(mods);state.modules=state.modules.filter(m=>validKeys.includes(m)),0===state.modules.length&&(state.modules=["ALL"]),pills.innerHTML=Object.entries(mods).map(([code,label])=>`\n    <div class="module-pill${state.modules.includes(code)?" active":""}"\n         data-module="${code}" onclick="toggleModule(this)">\n      ${label}\n    </div>\n  `).join("")}function toggleModule(el){const code=el.dataset.module;if("ALL"===code)state.modules=["ALL"],document.querySelectorAll(".module-pill").forEach(p=>p.classList.remove("active")),el.classList.add("active");else{const allPill=document.querySelector('.module-pill[data-module="ALL"]'),idx=state.modules.indexOf(code);idx>=0?(state.modules.splice(idx,1),el.classList.remove("active"),0===state.modules.length&&(state.modules=["ALL"],allPill&&allPill.classList.add("active"))):(state.modules=state.modules.filter(m=>"ALL"!==m),allPill&&allPill.classList.remove("active"),state.modules.push(code),el.classList.add("active"))}prefetchAndCount()}function subjectYears(code){const cfg=SUBJECT_CONFIG[code];if(!cfg||!1===cfg.hasMC)return[];if(Array.isArray(cfg.mcYears))return cfg.mcYears.slice().sort((a,b)=>b-a);const from=cfg.syllabusFrom||2025,ys=[];for(let y=2025;y>=from;y--)ys.push(y);return ys}function activeYearSet(){const codes=state.lockedSubject?[state.subject]:state.subjects;if(1===codes.length){const code=codes[0],sf=SUBJECT_CONFIG[code]?.syllabusFrom||0,years=subjectYears(code);return{grouped:!0,current:years.filter(y=>y>=sf),previous:years.filter(y=>y<sf)}}const set=new Set;return codes.forEach(c=>subjectYears(c).forEach(y=>set.add(y))),{grouped:!1,all:[...set].sort((a,b)=>b-a)}}function yearPill(y){const v=String(y);return`<div class="year-pill${state.years.includes(v)?" active":""}" data-year="${v}" onclick="toggleYear(this)">${y} HSC</div>`}function prevYearPill(y){const v=String(y);return`<div class="year-pill prev${state.years.includes(v)?" active":""}" data-year="${v}" onclick="toggleYear(this)">${y} HSC</div>`}function renderYearPills(){const pills=document.getElementById("yearPills");if(!pills)return;const set=activeYearSet(),allActive=state.years.includes("all")?" active":"",otherPill=`<div class="year-pill${state.years.includes("other")?" active":""}" data-year="other" onclick="toggleYear(this)">Other</div>`;let html=`<div class="year-pill${allActive}" data-year="all" onclick="toggleYear(this)">All Years</div>`;set.grouped?(set.current.length&&(html+='<div class="year-group-label">Current syllabus</div>',html+=set.current.map(yearPill).join("")),set.previous.length&&(html+='<div class="year-group-label">Relevant questions selected from previous syllabus</div>',html+=set.previous.map(prevYearPill).join(""),html+='<div class="year-note">Pre-syllabus-change papers — included questions have been checked for current relevance.</div>'),set.current.length||set.previous.length||(html+='<div class="year-note">No past HSC papers are available for this subject yet.</div>')):html+=set.all.map(yearPill).join(""),html+=otherPill,pills.innerHTML=html}function toggleYear(el){const val=el.dataset.year;if("all"===val)state.years=["all"],document.querySelectorAll(".year-pill").forEach(p=>p.classList.remove("active")),el.classList.add("active");else{const allPill=document.querySelector('.year-pill[data-year="all"]'),idx=state.years.indexOf(val);idx>=0?(state.years.splice(idx,1),el.classList.remove("active"),0===state.years.length&&(state.years=["all"],allPill&&allPill.classList.add("active"))):(state.years=state.years.filter(y=>"all"!==y),allPill&&allPill.classList.remove("active"),state.years.push(val),el.classList.add("active"))}prefetchAndCount()}function selectFilterMode(el){document.querySelectorAll(".filter-mode-card").forEach(c=>c.classList.remove("active")),el.classList.add("active"),state.filterMode=el.dataset.mode;const notice=document.getElementById("filterModeSlowNotice");"wrong"===state.filterMode||"notattempted"===state.filterMode?notice.classList.add("show"):notice.classList.remove("show"),prefetchAndCount()}function onSubjectChange(){state.subject=document.getElementById("subjectSelect").value,state.subjects=[state.subject],state.modules=["ALL"],state.years=["all"],renderModulePills(),renderYearPills(),prefetchAndCount()}function buildFilterKey(){return`${[...state.subjects].sort().join("+")}:${[...state.modules].sort().join("+")}:${[...state.years].sort().join("+")}:${state.source}:${state.filterMode}`}let _prefetchCache={};async function prefetchAndCount(){updateSelectorSummaries();const key=buildFilterKey();if(document.getElementById("countHint").textContent="Checking question bank…",document.getElementById("btnStart").disabled=!0,"random"!==state.filterMode||void 0===_prefetchCache[key])try{let total=0,authGate=null;const subjectList=state.lockedSubject?[state.subject]:state.subjects,fetchPromises=[];for(const subj of subjectList){const modList=state.modules.includes("ALL")?["all"]:state.modules,yearList=state.years.includes("all")?["all"]:state.years;for(const mod of modList)for(const yr of yearList)fetchPromises.push(fetch(`${WORKER_URL}/questions?subject=${subj}&module=${mod}&year=${yr}&source=${state.source}&countOnly=1${cubeCodeQS(subj)}`).then(r=>r.json().then(d=>({status:r.status,d}))).then(x=>{if(x.status===403){const e=x.d&&x.d.error;if(e==="access_code_wrong_subject")authGate="wrong";else if(!authGate)authGate="need";return 0;}return (x.d&&x.d.count)||0;}).catch(()=>0))}total=(await Promise.all(fetchPromises)).reduce((a,b)=>a+b,0);if(authGate&&total===0){const nm=SUBJECT_CONFIG[state.subject]?.name||state.subject;document.getElementById("countHint").textContent=authGate==="wrong"?"⚠ Your class code is for a different subject — ask your teacher for your "+nm+" code":"⚠ You need your "+nm+" class code to load questions — ask your teacher";document.getElementById("btnStart").disabled=!0;return}"random"===state.filterMode&&(_prefetchCache[key]=total),updateCountHint(total)}catch(e){document.getElementById("countHint").textContent="⚠ Could not reach question bank — must be served via GitHub Pages, not opened as a local file",document.getElementById("btnStart").disabled=!0}else updateCountHint(_prefetchCache[key])}function updateCountHint(count){const modeStr="random"!==state.filterMode?` · Mode: ${{random:"Random",wrong:"Got Wrong",notattempted:"Not Attempted"}[state.filterMode]}`:"";document.getElementById("countHint").textContent=count>0?`Up to ${count} question${1===count?"":"s"} available${modeStr}`:"No questions yet for this selection — check back soon",document.getElementById("btnStart").disabled=0===count}function logMCAnswer(q,studentAnswer,isCorrect,attemptType,reflectionType){if(state.studentName.trim())try{fetch(`${WORKER_URL}/log`,{method:"POST",headers:cubeHdrs({"Content-Type":"application/json"}),body:JSON.stringify({type:"MC_ROW",webhookUrl:MC_LOG_WEBHOOK_URL,student:state.studentName.trim(),subject:SUBJECT_CONFIG[q._subjectCode||state.subject]?.logCode||state.subject,module:q.module||"—",year:String(q.year||"—"),source:q.source||"HSC",questionId:q.id||"—",questionText:q.questionText||"",correctAnswer:q.correctAnswer||"—",studentAnswer:studentAnswer||"—",isCorrect:isCorrect,attemptType:attemptType,reflectionType:reflectionType||"—",xpEarned:isCorrect?"first"===attemptType?5:2:1,sessionXP:state.sessionXP,studentClass:state.studentClass||""})})}catch(e){console.warn("MC log failed:",e.message)}}function toggleQuestionReport(){const q=state.queue[state.currentIdx];if(!q||state.reportedQs[q.id])return;const panel=document.getElementById("qReportPanel");panel&&panel.classList.toggle("open")}function submitQuestionReport(){const q=state.queue[state.currentIdx];if(!q||state.reportedQs[q.id])return;const catEl=document.getElementById("qReportCat"),noteEl=document.getElementById("qReportNote"),cat=catEl?catEl.value:"";if(!cat)return void(catEl&&(catEl.style.borderColor="var(--accent)",catEl.focus()));const subjCode=q._subjectCode||state.subject;try{fetch(`${WORKER_URL}/log`,{method:"POST",headers:cubeHdrs({"Content-Type":"application/json"}),body:JSON.stringify({type:"FEEDBACK",tool:"MC",student:state.studentName.trim()||"anonymous",studentClass:state.studentClass||"",subject:SUBJECT_CONFIG[subjCode]?.logCode||subjCode,ref:q.id||"—",question:"—",year:String(q.year||"—"),module:q.module||"—",category:cat,detail:(noteEl?noteEl.value:"").trim().slice(0,200),build:"mc-sa-coach · nameSafe-v1.0 + demoIsolation · 2026-11-08"})})}catch(e){console.warn("Feedback send failed:",e.message)}state.reportedQs[q.id]=!0;const panel=document.getElementById("qReportPanel");panel&&panel.classList.remove("open");const btn=document.getElementById("qReportBtn");btn&&(btn.classList.add("reported"),btn.disabled=!0,btn.textContent="⚑ Reported — thanks ✓")}async function fetchStudentHistory(studentName,subjectLogCodes){const params=new URLSearchParams({student:studentName,subjects:subjectLogCodes.join(","),webhook:MC_LOG_WEBHOOK_URL}),url=`${WORKER_URL}/history?`+params.toString(),res=await fetch(url,{method:"GET",headers:cubeHdrs()});if(!res.ok)throw new Error("History fetch failed: "+res.status);const data=await res.json();if(data.error)throw new Error("Apps Script error: "+data.error+(data.raw?" | "+data.raw:""));const rows=data.rows||[];0===rows.length?(console.warn("[CUBE history] Zero rows returned for student:",studentName,"subjects:",subjectLogCodes),console.warn("[CUBE history] Full response:",JSON.stringify(data))):console.log("[CUBE history] Loaded",rows.length,"rows for",studentName);const historyMap=new Map,sorted=[...rows].sort((a,b)=>new Date(a.timestamp)-new Date(b.timestamp));for(const row of sorted)historyMap.set(row.questionId,row.isCorrect?"correct":"wrong");return historyMap}async function startSession(){saveFilters(),document.getElementById("btnStart").disabled=!0,document.getElementById("loadingMsg").textContent="Loading questions…";const subjectList=state.lockedSubject?[state.subject]:state.subjects,modList=state.modules.includes("ALL")?["all"]:state.modules,yearList=state.years.includes("all")?["all"]:state.years;let historyMap=null;if("wrong"===state.filterMode||"notattempted"===state.filterMode){if(!state.studentName.trim())return document.getElementById("loadingMsg").textContent="⚠ Please enter your name above — required for Got Wrong / Not Attempted modes.",void(document.getElementById("btnStart").disabled=!1);document.getElementById("loadingMsg").textContent="Fetching your history…";try{const logCodes=subjectList.map(s=>SUBJECT_CONFIG[s]?.logCode||s);if(historyMap=await fetchStudentHistory(state.studentName.trim(),logCodes),0===historyMap.size)return document.getElementById("loadingMsg").textContent="⚠ No history found for '"+state.studentName.trim()+"'. Check: (1) name matches exactly what you used before, (2) LogWebhook.gs v13.2 has been redeployed as a new version in Apps Script.",void(document.getElementById("btnStart").disabled=!1)}catch(e){return document.getElementById("loadingMsg").textContent="⚠ Could not load history: "+e.message,void(document.getElementById("btnStart").disabled=!1)}document.getElementById("loadingMsg").textContent="Loading questions…"}let allQuestions=[];try{const fetchPromises=[];for(const subj of subjectList)for(const mod of modList)for(const yr of yearList)fetchPromises.push(fetch(`${WORKER_URL}/questions?subject=${subj}&module=${mod}&year=${yr}&source=${state.source}${cubeCodeQS(subj)}`).then(r=>r.ok?r.json():{questions:[]}).then(d=>(d.questions||[]).map(q=>({...q,_subjectCode:subj}))).catch(()=>[]));allQuestions=(await Promise.all(fetchPromises)).flat();const seen=new Set;allQuestions=allQuestions.filter(q=>!(!q.id||seen.has(q.id))&&(seen.add(q.id),!0))}catch(e){return document.getElementById("loadingMsg").textContent="⚠ Failed to load questions: "+e.message,void(document.getElementById("btnStart").disabled=!1)}if(!allQuestions||0===allQuestions.length)return document.getElementById("loadingMsg").textContent="No questions found for this selection.",void(document.getElementById("btnStart").disabled=!1);if(null!==historyMap&&("wrong"===state.filterMode?allQuestions=allQuestions.filter(q=>"wrong"===historyMap.get(q.id)):"notattempted"===state.filterMode&&(allQuestions=allQuestions.filter(q=>!historyMap.has(q.id))),0===allQuestions.length)){const msg="wrong"===state.filterMode?"🎉 No wrong answers to review — great work! Try Random mode or Not Attempted.":"🎉 You've attempted all available questions! Try Random or Got Wrong mode.";return document.getElementById("loadingMsg").textContent=msg,void(document.getElementById("btnStart").disabled=!1)}state.questions=shuffle([...allQuestions]),state.queue=[...state.questions],state.currentIdx=0,state.answered=!1,state.streak=0,state.bestStreak=0,state.sessionXP=0,state.totalCorrect=0,state.totalAttempted=0,state.errorCounts={guessed:0,misread:0,noknowledge:0},state.pendingWrong=null,document.getElementById("modeScreen").style.display="none",document.getElementById("sessionScreen").style.display="flex";const subjectDisplay=1===subjectList.length?SUBJECT_CONFIG[subjectList[0]]?.name||subjectList[0]:subjectList.length+" subjects";document.getElementById("topbarSubject").textContent=subjectDisplay;const modDisplay=state.modules.includes("ALL")?"All Modules":state.modules.join(", "),yearDisplay=state.years.includes("all")?"":" · "+state.years.map(y=>"other"===y?"Other":y+" HSC").join(", ");document.getElementById("chipModule").textContent="📌 "+modDisplay+yearDisplay,document.getElementById("loadingMsg").textContent="",renderQuestion()}function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}function renderQuestion(){const q=state.queue[state.currentIdx],num=state.currentIdx+1,tot=state.queue.length,pct=Math.round(num/tot*100);document.getElementById("progressLabel").textContent=`Q ${num} of ${tot}`,document.getElementById("progressPct").textContent=pct+"%",document.getElementById("progressFill").style.width=pct+"%";const subjCode=q._subjectCode||state.subject,imgUrl=q.image?`../${subjCode}/questions/images/${q.year}/${q.image}`:null;let stimulusHTML="";q.stimulus?stimulusHTML=`\n      <div class="stimulus-box">\n        <div class="stimulus-label">📊 Stimulus</div>\n        ${q.stimulus}\n      </div>`:imgUrl&&(stimulusHTML=`\n      <div class="stimulus-box">\n        <div class="stimulus-label">🖼 Stimulus Image</div>\n        <img class="stimulus-img" src="${imgUrl}" alt="Question stimulus" loading="lazy"\n          style="max-width:100%;max-height:300px;height:auto;width:auto;display:block;margin:8px auto 0;border-radius:6px;border:1px solid rgba(255,255,255,0.08);object-fit:contain;">\n      </div>`);const optHTML=Object.entries(q.options).map(([letter,text])=>`\n    <button class="option-btn" data-letter="${letter}" onclick="selectAnswer('${letter}')">\n      <span class="option-label">${letter}</span>\n      <span class="option-text">${text}</span>\n    </button>\n  `).join(""),subjLabel=SUBJECT_CONFIG[subjCode]?.name||subjCode,sf=SUBJECT_CONFIG[subjCode]?.syllabusFrom,prevChip=sf&&q.year&&Number(q.year)<sf?'<span class="q-chip q-chip-prev">Previous syllabus</span>':"";document.getElementById("questionCard").innerHTML=`\n    <div class="q-header">\n      <div class="q-chips">\n        <span class="q-chip q-chip-num">Q${num}</span>\n        <span class="q-chip q-chip-mod">${q.module}</span>\n        ${q.topic?`<span class="q-chip q-chip-topic">${q.topic}</span>`:""}\n        ${prevChip}\n      </div>\n      <div class="q-source">${q.year?q.year+" ":""}${q.source||""} ${subjCode!==state.subject?"· "+subjLabel:""}</div>\n    </div>\n    <div class="q-body">\n      <div class="q-report-row">\n        <button class="q-report-btn${state.reportedQs[q.id]?" reported":""}" id="qReportBtn"\n          onclick="toggleQuestionReport()" ${state.reportedQs[q.id]?"disabled":""}\n          title="Something wrong with this question? Report it — the question details are attached automatically">\n          ${state.reportedQs[q.id]?"⚑ Reported — thanks ✓":'<span style="color:#ff3b30">⚑</span> Report an issue'}\n        </button>\n      </div>\n      ${state.reportedQs[q.id]?"":'\n      <div class="q-report-panel" id="qReportPanel">\n        <div class="q-report-title">What\'s wrong with this question?</div>\n        <select class="q-report-select" id="qReportCat">\n          <option value="">Choose the issue&hellip;</option>\n          <option>Wrong module allocation</option>\n          <option>Image wrong, missing or unreadable</option>\n          <option>Table lost its formatting &mdash; rows run together</option>\n          <option>I think the answer key is wrong</option>\n          <option>Typo or error in the question text</option>\n          <option>Duplicate question</option>\n          <option>Other</option>\n        </select>\n        <textarea class="q-report-note" id="qReportNote" maxlength="200"\n          placeholder="Optional detail &mdash; e.g. which module it should be, or which row of the table is affected"></textarea>\n        <div class="q-report-actions">\n          <button class="q-report-cancel" onclick="toggleQuestionReport()">Cancel</button>\n          <button class="q-report-send" onclick="submitQuestionReport()">Send report</button>\n        </div>\n      </div>'}\n      ${stimulusHTML}\n      <div class="q-stem">${q.questionText}</div>\n      <div class="options" id="options">${optHTML}</div>\n\n      <div class="reflection-wrap" id="reflectionWrap">\n        <div class="reflection-title">Why did you choose that option?</div>\n        <div class="reflection-btns">\n          <button class="ref-btn" onclick="logReflection('guessed')">🎲 I guessed</button>\n          <button class="ref-btn" onclick="logReflection('misread')">👁 I misread the question</button>\n          <button class="ref-btn" onclick="logReflection('noknowledge')">📚 I didn't know the concept</button>\n        </div>\n      </div>\n\n      <div class="feedback-panel" id="feedbackPanel">\n        <div class="feedback-result" id="feedbackResult"></div>\n        <div class="feedback-section" id="feedbackExplanation"></div>\n        <div class="feedback-section" id="feedbackDistractor"></div>\n        <div class="feedback-section" id="feedbackCoach"></div>\n      </div>\n\n      <button class="btn-next" id="btnNext" onclick="nextQuestion()">\n        ${num===tot?"See Results →":"Next Question →"}\n      </button>\n    </div>\n  `,state.answered=!1}function selectAnswer(letter){if(state.answered)return;state.answered=!0,state.totalAttempted++;const q=state.queue[state.currentIdx],correct=letter===q.correctAnswer;document.querySelectorAll(".option-btn").forEach(btn=>{btn.disabled=!0,btn.dataset.letter===q.correctAnswer&&btn.classList.add("correct"),btn.dataset.letter!==letter||correct||btn.classList.add("wrong")});const lsKey="mc_seen_"+q.id,seen=localStorage.getItem(lsKey);if(correct){state.streak++,state.bestStreak=Math.max(state.bestStreak,state.streak),state.totalCorrect++;const xpGain=seen?2:5;seen||localStorage.setItem(lsKey,"1");const bonusXP=state.streak%5==0&&state.streak>0?3:0;state.sessionXP+=xpGain+bonusXP,logMCAnswer(q,letter,!0,seen?"repeat":"first",null),showXPPop("+"+(xpGain+bonusXP)+" XP",correct),showFeedback(q,letter,correct,null)}else state.streak=0,state.sessionXP+=1,state.pendingWrong={q:q,letter:letter,attemptType:seen?"repeat":"first"},document.getElementById("reflectionWrap").style.display="block";updateHUD()}function logReflection(type){if(state.errorCounts[type]=(state.errorCounts[type]||0)+1,document.getElementById("reflectionWrap").style.display="none",state.pendingWrong){const{q:q,letter:letter,attemptType:attemptType}=state.pendingWrong;logMCAnswer(q,letter,!1,attemptType,type),state.pendingWrong=null}showFeedback(state.queue[state.currentIdx],null,!1,type),updateHUD(),updateErrorPanel()}function showFeedback(q,chosenLetter,correct,reflectionType){const panel=document.getElementById("feedbackPanel"),result=document.getElementById("feedbackResult"),expl=document.getElementById("feedbackExplanation"),distr=document.getElementById("feedbackDistractor"),coach=document.getElementById("feedbackCoach");panel.className="feedback-panel "+(correct?"correct":"wrong"),correct?(result.className="feedback-result correct",result.textContent="✓ Correct!",expl.innerHTML=`<div class="feedback-section-title">Why it's right</div>${q.explanation}`,distr.innerHTML="",coach.innerHTML=""):(result.className="feedback-result wrong",result.textContent="✗ Incorrect — correct answer: "+q.correctAnswer,expl.innerHTML=`<div class="feedback-section-title">Why ${q.correctAnswer} is correct</div>${q.explanation}`,chosenLetter&&q.distractors&&q.distractors[chosenLetter]?distr.innerHTML=`\n        <div class="feedback-section-title" style="margin-top:10px;">Why you may have picked that</div>\n        ${q.distractors[chosenLetter]}`:distr.innerHTML="",q.coach&&(coach.innerHTML=`\n        <div style="margin-top:12px;padding:10px 12px;background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.2);border-radius:8px;font-size:13px;">\n          <span style="color:var(--accent);font-weight:700;">💡 Coach tip</span><br>\n          ${q.coach}\n        </div>`)),document.getElementById("btnNext").style.display="inline-block"}function exitSession(){if(state.pendingWrong){const{q:q,letter:letter,attemptType:attemptType}=state.pendingWrong;logMCAnswer(q,letter,!1,attemptType,"—"),state.pendingWrong=null}state.totalAttempted>0?showComplete(!0):(document.getElementById("sessionScreen").style.display="none",document.getElementById("modeScreen").style.display="flex",document.getElementById("loadingMsg").textContent="",document.getElementById("btnStart").disabled=!1,prefetchAndCount())}function nextQuestion(){state.currentIdx++,state.currentIdx>=state.queue.length?showComplete():renderQuestion()}function updateHUD(){document.getElementById("chipStreak").textContent="🔥 "+state.streak,document.getElementById("chipXP").textContent="⚡ "+state.sessionXP+" XP",document.getElementById("statCorrect").textContent=state.totalCorrect,document.getElementById("statAttempted").textContent=state.totalAttempted,document.getElementById("statStreak").textContent=state.bestStreak,document.getElementById("statXP").textContent=state.sessionXP;const acc=state.totalAttempted>0?Math.round(state.totalCorrect/state.totalAttempted*100)+"%":"—";document.getElementById("statAccuracy").textContent=acc}function updateErrorPanel(){const ec=state.errorCounts,total=ec.guessed+ec.misread+ec.noknowledge;if(0===total)return;const items=[{key:"guessed",icon:"🎲",label:"Guessing",count:ec.guessed},{key:"misread",icon:"👁",label:"Misread Q",count:ec.misread},{key:"noknowledge",icon:"📚",label:"Gap in concept",count:ec.noknowledge}].filter(x=>x.count>0).sort((a,b)=>b.count-a.count);document.getElementById("errorPanel").innerHTML=items.map(x=>`\n    <div class="error-item">\n      ${x.icon} ${x.label}: <strong>${x.count}</strong>\n      <div class="error-bar">\n        <div class="error-fill" style="width:${Math.round(x.count/total*100)}%"></div>\n      </div>\n    </div>\n  `).join("")}function showXPPop(text,correct){const pop=document.createElement("div");pop.className="xp-pop",pop.textContent=text,pop.style.color=correct?"var(--purple)":"var(--muted)";const r=document.getElementById("chipXP").getBoundingClientRect();pop.style.position="fixed",pop.style.left=r.left+"px",pop.style.top=r.bottom+"px",document.body.appendChild(pop),setTimeout(()=>pop.remove(),1300)}function showComplete(earlyExit){const ec=state.errorCounts,errors=[{icon:"🎲",label:"Guessing",count:ec.guessed},{icon:"👁",label:"Misread Q",count:ec.misread},{icon:"📚",label:"Gap in concept",count:ec.noknowledge}].filter(x=>x.count>0).sort((a,b)=>b.count-a.count),acc=state.totalAttempted>0?Math.round(state.totalCorrect/state.totalAttempted*100):0,totalQ=state.queue.length,doneQ=state.totalAttempted,remaining=totalQ-doneQ,xpMsg=earlyExit?state.sessionXP>=10?"Great effort — come back for the rest!":state.sessionXP>=4?"Good start — finish the session next time!":"Every question counts — keep coming back!":state.sessionXP>=20?"Outstanding session!":state.sessionXP>=12?"Solid work — keep it up!":state.sessionXP>=6?"Good effort — try again to improve!":"Every attempt counts — keep going!",titleText=earlyExit?"SESSION SAVED":"SESSION COMPLETE",subtitleText=earlyExit&&remaining>0?`<div style="font-size:13px;color:var(--muted);margin-bottom:8px;">${doneQ} of ${totalQ} questions attempted &mdash; ${remaining} remaining</div>`:"";document.getElementById("questionCard").innerHTML=`\n    <div class="complete-screen">\n      <div class="complete-title">${titleText}</div>\n      ${subtitleText}\n\n      \x3c!-- XP HERO — big and motivating --\x3e\n      <div style="text-align:center;margin:20px 0 24px;">\n        <div style="font-size:11px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">XP EARNED THIS SESSION</div>\n        <div style="font-size:64px;font-weight:900;color:var(--accent);line-height:1;letter-spacing:-2px;">+${state.sessionXP}</div>\n        <div style="font-size:14px;color:var(--purple);font-weight:600;margin-top:6px;">${xpMsg}</div>\n      </div>\n\n      \x3c!-- STAT GRID --\x3e\n      <div class="complete-grid" style="margin-bottom:20px;">\n        <div class="complete-stat-card">\n          <div class="complete-stat-val">${state.totalCorrect}/${state.totalAttempted}</div>\n          <div class="complete-stat-label">Correct</div>\n        </div>\n        <div class="complete-stat-card">\n          <div class="complete-stat-val">${acc}%</div>\n          <div class="complete-stat-label">Accuracy</div>\n        </div>\n        <div class="complete-stat-card">\n          <div class="complete-stat-val">${state.bestStreak}</div>\n          <div class="complete-stat-label">Best Streak</div>\n        </div>\n        <div class="complete-stat-card" style="border-color:rgba(201,168,76,0.4);background:rgba(201,168,76,0.08);">\n          <div class="complete-stat-val" style="color:var(--accent);">${state.sessionXP}</div>\n          <div class="complete-stat-label">XP Earned</div>\n        </div>\n      </div>\n\n      \x3c!-- ERROR BREAKDOWN --\x3e\n      ${errors.length>0?`\n        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:20px;width:100%;max-width:460px;">\n          <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Error Pattern</div>\n          <div style="font-size:13px;color:var(--text);">\n            Most common: ${errors[0].icon} <strong>${errors[0].label}</strong> (${errors[0].count}x)\n            ${errors.length>1?`<br><span style="color:var(--muted)">${errors[1].icon} ${errors[1].label}: ${errors[1].count}x</span>`:""}\n          </div>\n        </div>`:""}\n\n      \x3c!-- LEADERBOARD PANEL --\x3e\n      <div id="completeLbPanel" style="width:100%;max-width:460px;margin-bottom:20px;">\n        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">\n          🏆 YOUR RANKING\n        </div>\n        <div id="completeLbContent" style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:13px;color:var(--muted);">\n          Loading leaderboard...\n        </div>\n      </div>\n\n      \x3c!-- ACTIONS --\x3e\n      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:4px;">\n        ${earlyExit&&remaining>0?'\n          <button class="btn-start" style="margin:0;background:var(--surface2);color:var(--text);border:1.5px solid var(--border);" onclick="continueSession()">Continue Session →</button>\n        ':""}\n        <button class="btn-start" style="margin:0;" onclick="returnToSelection()">New Session →</button>\n      </div>\n      <div style="font-size:11px;color:var(--muted);margin-top:14px;">Session saved ✓</div>\n    </div>\n  `,document.getElementById("progressLabel").textContent="Session complete!",document.getElementById("progressPct").textContent="100%",document.getElementById("progressFill").style.width="100%",document.getElementById("sessionScreen").classList.add("complete-mode"),setTimeout(()=>fetchCompleteLb(),1500)}async function fetchCompleteLb(){const el=document.getElementById("completeLbContent");if(!el)return;const subjectList=state.lockedSubject?[state.subject]:state.subjects,me=(state.studentName||"").trim().toLowerCase(),subj={EES:"EES",BIO:"BIO",INVSCI:"INVSCI",CHEM:"CHEM",BS:"BUSS",HM:"HLTHM",ES:"ENGS",CF:"COMFAM",LEG:"LEG",VISART:"VISART",ANCH:"ANCH",ECON:"ECON",GEO:"GEO"}[subjectList[0]]||subjectList[0]||"EES";try{const clsQS=state.studentClass?`&class=${encodeURIComponent(state.studentClass)}`:"",url=`${WORKER_URL}/leaderboard?subject=${subj}${clsQS}&period=week&directive=all&lburl=${encodeURIComponent(LB_WEBHOOK_URL)}`,res=await fetch(url,{headers:cubeHdrs()}),data=await res.json(),lb=data.leaderboard||[];if(console.log("CUBE LB ←",data.version||"(no version — webhook deploy older than v4.3?)","| tabs:",JSON.stringify(data.tabsQueried||[]),"| rows:",lb.length,data.error?"| ERROR: "+data.error:""),0===lb.length)return void(el.textContent="No leaderboard data yet this week — keep practising!");const myIdx=lb.findIndex(p=>(p.student||"").toLowerCase()===me),myXP=myIdx>=0?Math.round(lb[myIdx].totalXP):null,top10=lb.slice(0,10);myIdx>=10&&top10.push({...lb[myIdx],_outside:!0}),el.innerHTML=top10.map((p,i)=>{const rank=lb.indexOf(p)+1,isMe=(p.student||"").toLowerCase()===me,medal=1===rank?"🥇":2===rank?"🥈":3===rank?"🥉":`${rank}.`;return`\n        <div style="display:flex;align-items:center;padding:6px 8px;${isMe?"background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.4);border-radius:8px;":i%2==0?"background:rgba(255,255,255,0.02);":""}${p._outside?"margin-top:4px;border-top:1px solid var(--border);padding-top:8px;":""}">\n          <span style="width:28px;font-size:12px;font-weight:700;color:${isMe?"var(--accent)":"var(--muted)"};">${medal}</span>\n          <span style="flex:1;font-size:13px;font-weight:${isMe?700:400};color:${isMe?"var(--accent)":"var(--text)"};">${p.student}${isMe?" ← you":""}</span>\n          <span style="font-size:12px;font-weight:700;color:var(--purple);">${Math.round(p.totalXP)} XP</span>\n        </div>`}).join("")+(null!==myXP?`\n      <div style="font-size:11px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">\n        This session you earned <strong style="color:var(--accent);">+${state.sessionXP} XP</strong>\n        ${myIdx>=0?` &mdash; you are ranked <strong style="color:var(--accent);">#${myIdx+1}</strong> this week`:""}\n      </div>`:"")}catch(e){el.textContent="Could not load leaderboard."}}function continueSession(){document.getElementById("sessionScreen").classList.remove("complete-mode"),document.getElementById("questionCard").innerHTML="",renderQuestion()}function returnToSelection(){if(state.pendingWrong){const{q:q,letter:letter,attemptType:attemptType}=state.pendingWrong;logMCAnswer(q,letter,!1,attemptType,"—"),state.pendingWrong=null}document.getElementById("sessionScreen").classList.remove("complete-mode"),document.getElementById("sessionScreen").style.display="none",document.getElementById("modeScreen").style.display="flex",document.getElementById("loadingMsg").textContent="",state.questions=[],state.queue=[],state.currentIdx=0,state.answered=!1,state.streak=0,state.bestStreak=0,state.sessionXP=0,state.totalCorrect=0,state.totalAttempted=0,state.errorCounts={guessed:0,misread:0,noknowledge:0},prefetchAndCount()}async function runDebug(){const out=document.getElementById("debugOut");out.style.display="block",out.textContent="Running...\n";const name=(state.studentName||"").trim()||"test",codes=(state.lockedSubject?[state.subject]:state.subjects).map(s=>SUBJECT_CONFIG[s]?.logCode||s);out.textContent+="Name: "+name+"\nCodes: "+codes.join(",")+"\n\n";const params=new URLSearchParams({student:name,subjects:codes.join(","),webhook:MC_LOG_WEBHOOK_URL}),url=WORKER_URL+"/history?"+params.toString();out.textContent+="URL: "+url+"\n\nFetching...\n";try{const res=await fetch(url,{method:"GET",headers:cubeHdrs()});out.textContent+="Status: "+res.status+"\n";const text=await res.text();out.textContent+="Response (first 500):\n"+text.slice(0,500)+"\n";try{const data=JSON.parse(text);out.textContent+="\nParsed OK. rows: "+(data.rows||[]).length+"\n",data.error&&(out.textContent+="ERROR: "+data.error+"\n"),(data.rows||[]).length>0&&(out.textContent+="\nFirst 3:\n"+JSON.stringify(data.rows.slice(0,3),null,2)+"\n")}catch(pe){out.textContent+="JSON parse failed: "+pe.message+"\n"}}catch(fe){out.textContent+="Fetch error: "+fe.message+"\n"}}!function(){const params=new URLSearchParams(window.location.search),raw=params.get("subject")||null,classParam=params.get("class")||"";state.studentClass=classParam;const subj=raw?{EES:"EES",BIO:"BIO",BIOLOGY:"BIO",INVSCI:"INVSCI",INVESTIGATINGSCIENCE:"INVSCI",CHEM:"CHEM",CHEMISTRY:"CHEM",PHYS:"PHYS",PHYSICS:"PHYS",BS:"BS",BUSS:"BS",HM:"HM",HLTHM:"HM",ES:"ES",ENGS:"ES",CF:"CF",COMFAM:"CF",LEG:"LEG",LEGAL:"LEG",LS:"LEG",VISART:"VISART",VA:"VISART",VISARTS:"VISART",ANCH:"ANCH",ANCHIST:"ANCH",AHIS:"ANCH",AHIST:"ANCH",MHIST:"MHIST",MODH:"MHIST",MODERNHIST:"MHIST",MODERNHISTORY:"MHIST",HOSP:"HOSP",HOSPITALITY:"HOSP",SOR2:"SOR2",SOR:"SOR2",ECON:"ECON",ECONOMICS:"ECON",GEO:"GEO",GEOGRAPHY:"GEO"}[raw.toUpperCase()]||raw.toUpperCase():null;if(subj&&SUBJECT_CONFIG[subj]){state.subject=subj,state.subjects=[subj],state.lockedSubject=!0;const lockedEl=document.getElementById("subjectLocked");lockedEl.style.display="block",lockedEl.textContent=SUBJECT_CONFIG[subj].name,document.getElementById("subjectDropdown").style.display="none",document.getElementById("subjectHint").style.display="none"}else state.subject="EES",state.subjects=["EES"],state.lockedSubject=!1,renderSubjectPills();restoreFilters(),renderModulePills(),renderYearPills();const savedName=localStorage.getItem("cube_student_name")||"";state.studentName=mcSafeName(savedName);try{var _r0=document.getElementById('nameRecordedAs');if(_r0&&state.studentName)_r0.textContent='· recorded as '+state.studentName}catch(e){};const nameInput=document.getElementById("studentNameInput");if(nameInput&&savedName&&(nameInput.value=savedName),DEBUG_MODE){const dbtn=document.getElementById("btnDebug");dbtn&&(dbtn.style.display="inline-block")}prefetchAndCount()}();
+</script>
+<script>
+/* ── No-MC backstop ──────────────────────────────────────────────────────
+   Subjects without a multiple-choice section in their HSC written exam
+   (Visual Arts, Ancient History) must not land students on an empty coach.
+   Self-contained on purpose: depends on nothing in the main bundle, so it
+   behaves identically in the readable and minified builds. Runs right after
+   the main init (same synchronous frame → no flash) and, for a no-MC subject,
+   replaces the setup screen with a friendly redirect. */
+(function(){
+  try{
+    var raw=(new URLSearchParams(location.search).get('subject')||'').toUpperCase();
+    var NORM={VA:'VISART',VISARTS:'VISART',VISART:'VISART',ANCH:'ANCH',ANCHIST:'ANCH',AHIS:'ANCH',AHIST:'ANCH'};
+    var subj=NORM[raw]||raw;
+    var NO_MC={VISART:'Visual Arts',ANCH:'Ancient History'};
+    if(!NO_MC[subj]) return;
+    var name=NO_MC[subj];
+    var cls=(new URLSearchParams(location.search).get('class')||'');
+    var back='./?subject='+encodeURIComponent(subj)+(cls?'&class='+encodeURIComponent(cls):'');
+    var ms=document.getElementById('modeScreen');
+    if(!ms) return;
+    ms.innerHTML=
+      '<div style="max-width:560px;margin:8vh auto;text-align:center;font-family:\'DM Sans\',sans-serif;color:var(--text)">'
+      +'<div style="font-size:44px;margin-bottom:14px">\uD83C\uDFA8</div>'
+      +'<div style="font-size:22px;font-weight:800;margin-bottom:10px">No multiple-choice coach for '+name+'</div>'
+      +'<div style="font-size:15px;color:var(--muted);line-height:1.6;margin-bottom:24px">'
+      +name+' doesn\u2019t have a multiple-choice section in its HSC written exam, so there\u2019s no MC question bank to practise. '
+      +'Head back to the CUBE Marking Coach to work on short-answer responses instead.</div>'
+      +'<a href="'+back+'" style="display:inline-block;background:var(--accent,#c9a84c);color:#1a1205;font-weight:800;'
+      +'text-decoration:none;padding:12px 22px;border-radius:12px;font-size:15px">\u2190 Back to Marking Coach</a>'
+      +'</div>';
+  }catch(e){}
+})();
+</script>
+<div id="cube-build-tag" title="Build version — tap to confirm you are on the latest deploy"
+  style="position:fixed;left:6px;bottom:6px;z-index:99999;font-family:monospace;font-size:9px;
+         line-height:1;color:rgba(255,255,255,0.28);background:rgba(0,0,0,0.35);
+         padding:3px 6px;border-radius:6px;pointer-events:auto;cursor:pointer;user-select:none;"
+  onclick="this.style.fontSize=this.style.fontSize==='9px'?'13px':'9px';this.style.color=this.style.color.indexOf('0.28')>-1?'rgba(201,168,76,0.9)':'rgba(255,255,255,0.28)';">CUBE MC · hosting-v1.0 · 2026-12-23</div>
+<script>
+/* protect-v1.0 — MC coach: get the answer from the Worker AFTER the student picks.
+   Paste this into mc-sa-coach.html in a <script> placed AFTER the script that
+   defines selectAnswer() (e.g. just before </body>), then rebuild the DEPLOY copy.
+
+   It wraps the existing selectAnswer(): when the question has no correctAnswer
+   (because the Worker now strips it), it asks POST /check for this one question,
+   copies correctAnswer / explanation / distractors / coach onto it, then runs the
+   original selectAnswer() unchanged. While the Worker still sends answers
+   (STRIP_ANSWERS off) it does nothing, so it is safe to deploy first.
+
+   Order: deploy this page → check MC still works → set STRIP_ANSWERS="on".
+*/
+(function () {
+  if (typeof selectAnswer !== "function" || selectAnswer.__checkWrapped) return;
+  const original = selectAnswer;
+  let busy = false;
+
+  async function wrapped(letter) {
+    if (state.answered || busy) return;
+    const q = state.queue[state.currentIdx];
+    if (q && q.correctAnswer === undefined) {
+      busy = true;
+      document.querySelectorAll(".option-btn").forEach(b => { b.disabled = true; });
+      const subj = q._subjectCode || state.subject;
+      try {
+        // Same code the page already uses for /questions (wallet-v1.1).
+        const qs = (typeof cubeCodeQS === "function") ? cubeCodeQS(subj) : "";
+        const r = await fetch(`${WORKER_URL}/check?x=1${qs}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subject: subj, id: q.id, choice: letter }),
+        });
+        const d = await r.json();
+        if (!r.ok || !d.answer) throw new Error(d.error || ("HTTP " + r.status));
+        Object.assign(q, d.answer);
+      } catch (e) {
+        console.warn("[check] could not get the answer:", e.message);
+        document.querySelectorAll(".option-btn").forEach(b => { b.disabled = false; });
+        busy = false;
+        alert("Couldn't check that answer just now. Please try again.");
+        return;
+      }
+      busy = false;
+    }
+    return original(letter);
+  }
+  wrapped.__checkWrapped = true;
+  selectAnswer = wrapped;   // the option buttons call selectAnswer() by name, so they now use this
+})();
+</script>
+</body>
+</html>

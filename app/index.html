@@ -18,7 +18,10 @@
      width-only checks and CSS media queries never fire there. build 2026-07-07 · proceduralTrack-v1.7 */
   (function(){
     var UA_MOBILE = /Android|iPhone|iPod|Windows Phone|Mobile/i.test(navigator.userAgent);
-    function isMob(){ return UA_MOBILE || window.innerWidth <= 640; }
+    /* savedRows-v1.0: a phone browser counts only when the screen itself is phone-sized (short side 640 or less, either way up),
+       so Chrome's phone mode left on at a computer-sized width no longer switches the layout. */
+    function phoneScreen(){ var s = window.screen || {}; return Math.min(s.width || 0, s.height || 0) <= 640; }
+    function isMob(){ return (UA_MOBILE && phoneScreen()) || window.innerWidth <= 640; }
     function apply(){ document.documentElement.classList.toggle("mobile-ui", isMob()); }
     apply();
     window.addEventListener("resize", apply);
@@ -280,7 +283,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
-    window.CUBE_BUILD = "v3.26 · 2026-12-24 · dotPoints-v1.0";
+    window.CUBE_BUILD = "v3.27 · 2026-12-24 · savedRows-v1.0";
 
     if (typeof pdfjsLib !== 'undefined') {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -1373,6 +1376,44 @@ function _7e41ab() {
   return mob;
 }
 
+function useMcReady() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let asked = null, off = false;
+    const ask = () => {
+      const subj = config.subjectCode; if (!subj || config.hasMC === false) return;
+      const h = cubeAccessHeaders(), key = subj + "|" + (h["X-Access-Code"] || "");
+      if (key === asked) return;
+      asked = key; setReady(false);
+      fetch("https://cube-proxy.alan-3e2.workers.dev/questions?subject=" + encodeURIComponent(subj) + "&countOnly=1", { headers: h })
+        .then(r => r.ok ? r.json() : {}).then(d => { if (!off && asked === key) setReady((d.count || 0) > 0); }).catch(() => {});
+    };
+    ask(); const t = setInterval(ask, 2000);
+    return () => { off = true; clearInterval(t); };
+  }, []);
+  return ready;
+}
+
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+async function saveRow(payload, waits = [3000, 10000]) {
+  for (let k = 0; ; k++) {
+    let ok = false;
+    try {
+      const r = await fetch("https://cube-proxy.alan-3e2.workers.dev/log", { method:"POST", headers:Object.assign({"Content-Type":"application/json"}, cubeAccessHeaders()), body: payload });
+      const d = await r.json().catch(() => ({}));
+      ok = r.ok && d.ok !== false && !d.error && (d.saved === undefined ? !/^\s*<|error|forbidden|not found/i.test(d.gsText || "") : d.saved);
+    } catch (_) {}
+    if (ok) return true;
+    if (k >= waits.length) return false;
+    await wait(waits[k]);
+  }
+}
+
+const PRINTED = "end of (?:the )?(?:paper|exam(?:ination)?|test|section(?: [ivx]+| \\d+)?|question \\d+)|question \\d+\\s*(?:\\([a-z]+\\)\\s*)?(?:\\(?continued\\)?|continues on page \\d+)|do not write in this area|office use only|blank page|please turn over|turn over";
+const PRINTED_BRACKETED = new RegExp("[ \\t]*[*_]*\\[\\s*(?:" + PRINTED + ")\\s*\\.?\\s*\\][*_]*", "gi");
+const PRINTED_BARE = /[ \t]*\b(?:(?:End of (?:Paper|Examination|Question \d+|Section [IVX]+)|END OF (?:PAPER|EXAMINATION|QUESTION \d+)|Question \d+ continues on page \d+|Do NOT write in this area|Office Use Only|BLANK PAGE)\b\.?|Question \d+ \(continued\))/g;
+const withoutPrinted = (t) => typeof t === "string" ? t.replace(PRINTED_BRACKETED, "").replace(PRINTED_BARE, "") : t;
+
 function _2f96cd({when, label, children, defaultOpen=false}) {
   const [open, setOpen] = useState(defaultOpen);
   if (!when) return children;
@@ -1765,9 +1806,9 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
           const groups = []; const byKey = new Map();
           kwds.forEach(kw => {
             const sylText = kw.syllabusText || kw.nesa_descriptor || "";
-            const moduleRef = [kw.module ? `Module ${kw.module}` : "", kw.topicCode || ""].filter(Boolean).join(" · ");
+            const moduleRef = kw.noPoint ? "" : [kw.module ? `Module ${kw.module}` : "", kw.topicCode || ""].filter(Boolean).join(" · ");
             const key = sylText + "||" + moduleRef;
-            if (!byKey.has(key)) { const g={sylText,moduleRef,topicTitle:kw.topicTitle||"",words:[]}; byKey.set(key,g); groups.push(g); }
+            if (!byKey.has(key)) { const g={sylText,moduleRef,topicTitle:kw.noPoint?"":(kw.topicTitle||""),words:[]}; byKey.set(key,g); groups.push(g); }
             const w = kw.word || kw.topicTitle || "";
             if (w && !byKey.get(key).words.includes(w)) byKey.get(key).words.push(w);
           });
@@ -2106,6 +2147,13 @@ function _e1663c({ studentName, questionNumber, subjectName, subjectCode,
 
 function _ac863f() {
   const mobileView = _7e41ab();
+  const mcReady = useMcReady();
+  const [rowNote, setRowNote] = useState(null);
+  const sendRow = async (payload, waits) => {
+    const ok = await saveRow(payload, waits);
+    setRowNote(n => ok ? (n && n.payload === payload ? { payload, state:"saved" } : n) : { payload, state:"failed" });
+    if (ok) setTimeout(() => setRowNote(n => n && n.payload === payload && n.state === "saved" ? null : n), 4000);
+  };
   const [studentName, setStudentName] = useState(() => {
     try { return localStorage.getItem("cube_student_name") || ""; } catch { return ""; }
   });
@@ -2705,6 +2753,8 @@ function _ac863f() {
         if (results.wrongSubject) { const e = new Error(`CUBE could not mark this${results.wrongSubject.name ? ` because it looks like ${withA(results.wrongSubject.name)} question` : " as " + withA(config.subjectName) + " question"}. Open the right subject and add your pages there.`); e.isRefusal = true; throw e; }
         throw new Error("Could not read marking response — please try again.");
       }
+      parsed.studentResponseText = withoutPrinted(parsed.studentResponseText);
+      parsed.formattedResponse = withoutPrinted(parsed.formattedResponse);
       finishedMarking.current = { ticket: results.ticket, parsed };
       }
       const M = await workOutMarks(parsed);
@@ -2732,8 +2782,8 @@ function _ac863f() {
         const annoTotal  = annoPresXP + annoUsdXP;
         const awdMark = M.known && M.mark !== null ? M.mark : "";
         const indBand    = (c1.marks == null || c1.marks === "") ? String(M.band||"").replace("Band ","") : "";
-        fetch("https://cube-proxy.alan-3e2.workers.dev/log", { method:"POST", headers:Object.assign({"Content-Type":"application/json"}, cubeAccessHeaders()),
-          body: JSON.stringify({
+        setRowNote(null);
+        sendRow(JSON.stringify({
             type:             "FULL_ROW",
             webhookUrl:       config.logUrl,
             subject:          config.subjectName,
@@ -2775,8 +2825,7 @@ function _ac863f() {
             wordCount:        (parsed.studentResponseText||"").replace(/\[\?]/g,"").trim().split(/\s+/).filter(w=>w.length>0).length,
             markPct:          (c1.marks && awdMark !== "") ? Math.round((awdMark/c1.marks)*100)+"%" : "",
             studentClass:     config.studentClass || "",
-          })
-        });
+          }));
       } catch {}
     } catch(e) {
       setStage2Error(e.isRefusal ? e.message : "Marking failed: " + e.message + ". Please try again.");
@@ -2836,7 +2885,7 @@ function _ac863f() {
             </div>
           </div>
           <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
-            {config.hasMC !== false && phase!==2 && !pageImg && (
+            {mcReady && config.hasMC !== false && phase!==2 && !pageImg && (
             <a href={`mc-sa-coach.html?subject=${config.subjectCode}${config.studentClass ? '&class=' + config.studentClass : ''}`} target="_blank" rel="noopener noreferrer"
               title="Multiple Choice Coach"
               style={{display:"flex",alignItems:"center",gap:"7px",padding:"6px 13px",background:"rgba(108,99,255,0.14)",border:"1.5px solid rgba(108,99,255,0.5)",borderRadius:"10px",color:"#a89fff",fontSize:"13px",fontWeight:800,fontFamily:"sans-serif",textDecoration:"none",whiteSpace:"nowrap",cursor:"pointer",transition:"all 0.15s",flexShrink:0}}
@@ -2863,6 +2912,13 @@ function _ac863f() {
         </div>
       </div>
 
+      {rowNote && (
+        <div role="status" style={{position:"fixed",left:"50%",bottom:"16px",transform:"translateX(-50%)",zIndex:390,width:"calc(100% - 32px)",maxWidth:"560px",boxSizing:"border-box",background:"#0b1424",border:"1.5px solid "+(rowNote.state==="saved"?"rgba(76,175,80,0.7)":"rgba(255,109,0,0.65)"),borderRadius:"12px",padding:"14px 16px",fontFamily:"sans-serif",fontSize:"14px",lineHeight:1.45,color:"#e8eaf0",display:"flex",alignItems:"center",gap:"12px",boxShadow:"0 8px 30px rgba(0,0,0,0.5)"}}>
+          <div style={{flex:1}}>{rowNote.state==="saved" ? "✓ Your result is saved." : rowNote.state==="saving" ? "Saving your result…" : <><b>Your result wasn't saved to your class record.</b> Your mark is still on this screen. Try again, or download your report to keep a copy.</>}</div>
+          {rowNote.state==="failed" && <button onClick={()=>{ const pl=rowNote.payload; setRowNote({payload:pl,state:"saving"}); sendRow(pl,[2000]); }} style={{padding:"9px 14px",background:"#c9a84c",color:"#040d18",border:"none",borderRadius:"8px",fontSize:"14px",fontWeight:800,cursor:"pointer",whiteSpace:"nowrap"}}>Try again</button>}
+          {rowNote.state==="failed" && <button aria-label="Close" onClick={()=>setRowNote(null)} style={{background:"none",border:"none",color:"#9aabb8",fontSize:"18px",cursor:"pointer",padding:"4px"}}>✕</button>}
+        </div>
+      )}
       {showHelp && (
         <div onClick={()=>setShowHelp(false)} style={{position:"fixed",inset:0,background:"rgba(4,8,16,0.78)",zIndex:400,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"56px 14px 20px",overflowY:"auto"}}>
           <div onClick={e=>e.stopPropagation()} style={{width:"100%",maxWidth:"560px",background:"#0b1424",border:"1.5px solid rgba(201,168,76,0.4)",borderRadius:"14px",padding:"20px 22px",fontFamily:"sans-serif"}}>
@@ -2935,7 +2991,7 @@ function _ac863f() {
                 {config.noticeBanner}
               </div>}
 
-            {mobileView&&!pageImg&&config.hasMC!==false&&(
+            {mcReady&&mobileView&&!pageImg&&config.hasMC!==false&&(
               <a href={`mc-sa-coach.html?subject=${config.subjectCode}${config.studentClass ? '&class=' + config.studentClass : ''}`} target="_blank" rel="noopener noreferrer"
                 style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"10px",width:"100%",padding:"13px 16px",marginBottom:"18px",background:"rgba(108,99,255,0.14)",border:"1.5px solid rgba(108,99,255,0.5)",borderRadius:"12px",color:"#a89fff",fontSize:"15px",fontWeight:900,fontFamily:"sans-serif",textDecoration:"none",letterSpacing:"0.5px",boxSizing:"border-box"}}>
                 🎯 Multiple Choice Coach
@@ -3177,7 +3233,7 @@ function _ac863f() {
           const dirs = c.directives?.length ? c.directives : c.directive ? [c.directive] : [];
           const kwds = c.syllabusKeywords?.length ? c.syllabusKeywords : c.syllabusMatch ? [c.syllabusMatch] : [];
           const primaryDir = dirs.find(d=>d.isPrimary) || dirs[0] || {};
-          const primaryKwd = kwds[0] || {};
+          const primaryKwd = kwds.find(k=>!k.noPoint) || {};
           const verbType = primaryDir.verbType || "other";
           const isExplain = verbType==="explain" || dirs.some(d=>d.verbType==="explain");
           const isAssessEval = ["assess","evaluate","critically evaluate"].includes(verbType);
@@ -3219,7 +3275,7 @@ function _ac863f() {
                 {dirs.map((dv,i)=>(
                   <div key={i} style={{display:"inline-block",border:"2.5px solid #c0392b",borderRadius:"50%",padding:"2px 10px",color:"#c0392b",fontWeight:900,fontSize:"13px"}}>{dv.word}</div>
                 ))}
-                <div style={{color:"#e8eaf0",fontSize:"13px",fontFamily:"sans-serif",whiteSpace:"nowrap"}}>Mod {primaryKwd.module}</div>
+                <div style={{color:"#e8eaf0",fontSize:"13px",fontFamily:"sans-serif",whiteSpace:"nowrap"}}>{primaryKwd.module?"Mod "+primaryKwd.module:""}</div>
                 {questionNumber&&<div style={{background:"rgba(255,255,255,0.07)",border:"1px solid rgba(255,255,255,0.15)",borderRadius:"20px",padding:"3px 12px",color:"#c8d8e8",fontSize:"12px",fontWeight:700,fontFamily:"sans-serif"}}>Q{String(questionNumber).replace(/^\s*[Qq](?:uestion)?\.?\s*/,"")}</div>}
                 {studentName.trim()&&<div style={{background:"rgba(255,255,255,0.06)",border:"1px solid rgba(255,255,255,0.12)",borderRadius:"20px",padding:"3px 12px",color:"#c8d8e8",fontSize:"12px",fontWeight:700,fontFamily:"sans-serif",display:"flex",alignItems:"center",gap:"5px"}}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="#c9a84c" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="7" r="4"/><path d="M12 13c-5 0-8 2.5-8 4v1h16v-1c0-1.5-3-4-8-4z"/></svg>
@@ -3341,13 +3397,14 @@ function _ac863f() {
                   } catch { return sylText; }
                 };
                 const groups = []; const byKey = new Map();
-                kwds.forEach(kw => {
+                kwds.filter(kw=>!kw.noPoint).forEach(kw => {
                   const sylText = kw.syllabusText || "";
                   const key = sylText + "||" + (kw.module||"") + "·" + (kw.topicCode||"");
                   if (!byKey.has(key)) { const g={sylText,module:kw.module,topicCode:kw.topicCode,moduleTitle:kw.moduleTitle,topicTitle:kw.topicTitle,syllabusLabel:kw.syllabusLabel,words:[]}; byKey.set(key,g); groups.push(g); }
                   const w = kw.word || kw.topicTitle || "";
                   if (w && !byKey.get(key).words.includes(w)) byKey.get(key).words.push(w);
                 });
+                if (!groups.length) return null;
                 return <Card bg="rgba(21,101,192,0.08)" border="rgba(21,101,192,0.3)">
                 <SectionTitle color="#64b5f6">SYLLABUS POINTS — WHERE THIS QUESTION COMES FROM</SectionTitle>
                 {groups.map((g,i)=>(
@@ -3410,8 +3467,8 @@ function _ac863f() {
                   const groups = []; const byKey = new Map();
                   kwds.forEach(kw => {
                     const sylText = kw.syllabusText || "";
-                    const key = sylText + "||" + (kw.module||"") + "·" + (kw.topicCode||"");
-                    if (!byKey.has(key)) { const g={sylText,module:kw.module,topicCode:kw.topicCode,words:[]}; byKey.set(key,g); groups.push(g); }
+                    const key = kw.noPoint ? "none" : sylText + "||" + (kw.module||"") + "·" + (kw.topicCode||"");
+                    if (!byKey.has(key)) { const g={sylText,module:kw.noPoint?"":kw.module,topicCode:kw.noPoint?"":kw.topicCode,words:[]}; byKey.set(key,g); groups.push(g); }
                     const w = kw.word || kw.topicTitle || "";
                     if (w && !byKey.get(key).words.includes(w)) byKey.get(key).words.push(w);
                   });

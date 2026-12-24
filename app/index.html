@@ -280,7 +280,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
-    window.CUBE_BUILD = "v3.21 · 2026-12-23 · photoOrder-v1.0";
+    window.CUBE_BUILD = "v3.22 · 2026-12-24 · readyButton-v1.0";
 
     if (typeof pdfjsLib !== 'undefined') {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -3583,6 +3583,13 @@ function _ac863f() {
               </Card>;
               })()}
 
+              {results&&!stage1Done&&<div style={{fontFamily:"sans-serif",marginBottom:"16px"}}>
+                <button onClick={()=>markFullAnswer()} style={{width:"100%",padding:"14px 18px",background:"linear-gradient(135deg,#6c63ff,#9c27b0)",color:"#fff",border:"none",borderRadius:"10px",fontSize:"16px",fontWeight:900,cursor:"pointer",fontFamily:"sans-serif",display:"block",textAlign:"center",boxShadow:"0 4px 14px rgba(108,99,255,0.4)",letterSpacing:"0.5px"}}>
+                  {stage2Loading ? <span style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"10px"}}><span className="cube-spinner"></span>Marking your answer...</span> : "✍️ Now ready to have full answer marked"}
+                </button>
+                {stage2Error&&<div style={{background:"rgba(244,67,54,0.1)",border:"1px solid rgba(244,67,54,0.4)",borderRadius:"8px",padding:"10px 14px",color:"#ff8a80",marginTop:"8px",fontSize:"13px",fontFamily:"sans-serif"}}>{stage2Error}</div>}
+              </div>}
+
               <_2f96cd when={mobileView} label="Full CUBE detail — C · U · B · E">
               <div style={{display:"flex",gap:"16px",flexWrap:"wrap",marginBottom:"16px",padding:"10px 14px",background:"rgba(255,255,255,0.04)",borderRadius:"10px",border:"1px solid rgba(255,255,255,0.08)"}}>
                 {[
@@ -3608,21 +3615,6 @@ function _ac863f() {
                     <span style={{fontSize:"11px",color:"#555",marginLeft:"3px"}}>max XP</span>
                   </div>
                 </div>
-              </div>}
-
-              {results&&!stage1Done&&<div style={{fontFamily:"sans-serif",marginBottom:"16px"}}>
-                <div style={{fontSize:"10px",color:"#666",marginBottom:"8px",fontStyle:"italic",textAlign:"center"}}>Attempt {iterCount} of Stage 1</div>
-
-                <button onClick={()=>{
-                  setStage2Results(null); setStage1Done(false); setStage2Error(null);
-                  setAnnoXP(null); setWriteXP(null); setCubeXP(null); setResults(null);
-                  setIterCount(n=>n+1); setPhase(0); setPageImg(null); setPageB64(null);
-                  setQuestionsOnPage(null); setQuestionNumber(""); setModelAnswer(null);
-                  setSessionXP(0); setActiveTab("cube");
-                  setTimeout(()=>fileRef.current?.click(),100);
-                }} style={{width:"100%",padding:"14px 18px",background:"linear-gradient(135deg,#c9a84c,#e8c96a)",color:"#040d18",border:"none",borderRadius:"10px",fontSize:"15px",fontWeight:900,cursor:"pointer",marginBottom:"10px",fontFamily:"sans-serif",display:"block",textAlign:"center",letterSpacing:"0.3px"}}>
-                  📸 Upload another attempt to CUBE the question (gains extra XP)
-                </button>
               </div>}
 
               {(dirs.length>0||kwds.length>0||c.constraints?.length>0)&&<Card bg="rgba(255,255,255,0.03)" border="rgba(255,255,255,0.1)" style={{padding:"0",overflow:"hidden"}}>
@@ -3752,12 +3744,6 @@ function _ac863f() {
               </Card>}
               </_2f96cd>
 
-              {results&&!stage1Done&&<div style={{fontFamily:"sans-serif",marginTop:"8px"}}>
-                <button onClick={()=>markFullAnswer()} style={{width:"100%",padding:"14px 18px",background:"linear-gradient(135deg,#6c63ff,#9c27b0)",color:"#fff",border:"none",borderRadius:"10px",fontSize:"16px",fontWeight:900,cursor:"pointer",fontFamily:"sans-serif",display:"block",textAlign:"center",boxShadow:"0 4px 14px rgba(108,99,255,0.4)",letterSpacing:"0.5px"}}>
-                  {stage2Loading ? <span style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"10px"}}><span className="cube-spinner"></span>Marking your answer...</span> : "✍️ Now ready to have full answer marked"}
-                </button>
-                {stage2Error&&<div style={{background:"rgba(244,67,54,0.1)",border:"1px solid rgba(244,67,54,0.4)",borderRadius:"8px",padding:"10px 14px",color:"#ff8a80",marginTop:"8px",fontSize:"13px",fontFamily:"sans-serif"}}>{stage2Error}</div>}
-              </div>}
             </div>}
 
             {activeTab==="plan"&&<div>
